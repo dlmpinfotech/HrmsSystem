@@ -5,12 +5,14 @@ import { formatIst } from '../../shared/slots';
 import { defineHandler, HttpError } from '../lib/http';
 import { notify } from '../lib/notifications';
 import { looksLikeSpam } from '../lib/rateLimit';
-import { audit } from '../lib/settings';
+import { emailConfigured } from '../lib/email';
+import { audit, getSetting } from '../lib/settings';
 import { getAnonClient } from '../lib/supabase';
 
 /**
  * POST /api/public/trial-signup — self-service registration.
- * Creates the auth user (Supabase sends the email-confirmation message), then
+ * Creates the unconfirmed auth user (no Supabase email — the confirmation link is in
+ * the app's own trial-activation email), then
  * provisions the tenant, membership, trial subscription and onboarding checklist
  * in one database transaction (public.provision_trial).
  */
@@ -22,20 +24,44 @@ export default defineHandler(
     const { data: existing } = await db.from('profiles').select('id').eq('email', body.email).maybeSingle();
     if (existing) throw new HttpError(409, 'account_exists', 'An account with this email already exists. Please sign in.');
 
-    const { data: signUp, error: signUpError } = await getAnonClient().auth.signUp({
-      email: body.email,
-      password: body.password,
-      options: {
-        data: { full_name: body.contact_name, phone: body.phone, language: body.language },
-        emailRedirectTo: `${siteUrl}/login?confirmed=1`,
-      },
-    });
-    if (signUpError || !signUp.user) {
-      console.error('[trial-signup] signUp failed', signUpError?.message);
-      if (signUpError?.status === 429) throw new HttpError(429, 'rate_limited', 'Too many sign-up attempts. Please try again later.');
-      throw new HttpError(400, 'signup_failed', signUpError?.message ?? 'Could not create the account.');
+    const userData = { full_name: body.contact_name, phone: body.phone, language: body.language };
+    const ownMailer = emailConfigured() && (await getSetting(db, 'email', { enabled: true })).enabled;
+
+    // With the app's own mailer, Supabase only *generates* the confirmation token (it sends
+    // nothing); the link goes out in our welcome email and points at this site, never at
+    // Supabase's Site URL. Without a mailer, fall back to Supabase's confirmation email.
+    let userId: string;
+    let confirmUrl = `${siteUrl}/login`;
+    let hasSession = false;
+    if (ownMailer) {
+      const { data, error } = await db.auth.admin.generateLink({
+        type: 'signup',
+        email: body.email,
+        password: body.password,
+        options: { data: userData, redirectTo: `${siteUrl}/login?confirmed=1` },
+      });
+      const tokenHash = data?.properties?.hashed_token;
+      if (error || !data?.user || !tokenHash) {
+        console.error('[trial-signup] generateLink failed', error?.message);
+        if (error?.status === 429) throw new HttpError(429, 'rate_limited', 'Too many sign-up attempts. Please try again later.');
+        throw new HttpError(400, 'signup_failed', error?.message ?? 'Could not create the account.');
+      }
+      userId = data.user.id;
+      confirmUrl = `${siteUrl}/login?type=email&token_hash=${encodeURIComponent(tokenHash)}`;
+    } else {
+      const { data: signUp, error: signUpError } = await getAnonClient().auth.signUp({
+        email: body.email,
+        password: body.password,
+        options: { data: userData, emailRedirectTo: `${siteUrl}/login?confirmed=1` },
+      });
+      if (signUpError || !signUp.user) {
+        console.error('[trial-signup] signUp failed', signUpError?.message);
+        if (signUpError?.status === 429) throw new HttpError(429, 'rate_limited', 'Too many sign-up attempts. Please try again later.');
+        throw new HttpError(400, 'signup_failed', signUpError?.message ?? 'Could not create the account.');
+      }
+      userId = signUp.user.id;
+      hasSession = Boolean(signUp.session);
     }
-    const userId = signUp.user.id;
 
     const { data: companyId, error: provisionError } = await db.rpc('provision_trial', {
       p_user: userId,
@@ -82,15 +108,16 @@ export default defineHandler(
         company: body.company_name,
         plan: (Array.isArray(plan) ? plan[0]?.name : plan?.name) ?? '',
         trial_end: sub?.trial_end ? formatIst(sub.trial_end, body.language === 'ta' ? 'ta-IN' : 'en-IN').date : '',
-        portal_url: `${siteUrl}/login`,
+        // Opening this link confirms the email and signs the user in.
+        portal_url: confirmUrl,
       },
       companyId,
       dedupeKey: `trial-activation:${companyId}`,
     });
     await audit(db, { actor: userId, action: 'trial_signup', entity: 'companies', entityId: companyId, companyId, ipHash });
 
-    // With email confirmation enabled (recommended) there is no session until the link is clicked.
-    return { ok: true, needs_confirmation: !signUp.session };
+    // There is no session until the confirmation link is clicked.
+    return { ok: true, needs_confirmation: !hasSession };
   },
 );
 

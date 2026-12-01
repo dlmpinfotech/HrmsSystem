@@ -49,8 +49,32 @@ function AuthFrame({ title, subtitle, children }: { title: string; subtitle?: st
 export function LoginPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
+  const { refresh } = useAuth();
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.input<typeof loginSchema>>({ resolver: zodResolver(loginSchema) });
   const [error, setError] = useState<string | null>(null);
+  const tokenHash = params.get('token_hash');
+  const [confirming, setConfirming] = useState(Boolean(tokenHash));
+  const [confirmed, setConfirmed] = useState(false);
+
+  // Sign-up emails link here with a one-time token: confirm the email and sign in.
+  const confirmStarted = useRef(false);
+  useEffect(() => {
+    if (!tokenHash || confirmStarted.current) return; // the token works once — never verify twice
+    confirmStarted.current = true;
+    void sb()
+      .auth.verifyOtp({ token_hash: tokenHash, type: 'email' })
+      .then(async ({ error: otpError }) => {
+        window.history.replaceState(null, '', window.location.pathname);
+        if (otpError) setError('auth.linkExpired');
+        else {
+          setConfirmed(true);
+          await refresh(); // RedirectIfAuthed then sends the user to their portal
+        }
+        setConfirming(false);
+      });
+  }, [tokenHash, refresh]);
+
+  if (confirming) return <FullPageLoader />;
 
   const onSubmit = async (values: z.input<typeof loginSchema>) => {
     setError(null);
@@ -66,7 +90,7 @@ export function LoginPage() {
   return (
     <AuthFrame title={t('auth.welcomeBack')} subtitle={t('auth.signInSubtitle')}>
       <Seo title={t('auth.signIn')} noindex />
-      {params.get('confirmed') && <p className="mb-4 flex items-center gap-2 rounded-lg bg-success/10 p-3 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden />{t('auth.confirmed')}</p>}
+      {(params.get('confirmed') || confirmed) && <p className="mb-4 flex items-center gap-2 rounded-lg bg-success/10 p-3 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden />{t('auth.confirmed')}</p>}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <TextField label={t('form.email')} type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register('email')} />
         <TextField label={t('auth.password')} type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
