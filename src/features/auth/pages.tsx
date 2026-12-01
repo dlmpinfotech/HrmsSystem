@@ -15,6 +15,7 @@ import { LanguageSwitcher, ThemeToggle } from '@/components/shared/widgets';
 import { personaHome, useAuth, type PersonaKind } from '@/features/auth/AuthProvider';
 import { SocialLogin } from '@/features/auth/SocialLogin';
 import { isSupabaseConfigured } from '@/lib/env';
+import { webOrigin } from '@/lib/native';
 import { sb } from '@/lib/supabase';
 import { forgotPasswordSchema, loginSchema, resetPasswordSchema } from '@shared/schemas';
 import type { z } from 'zod';
@@ -113,7 +114,7 @@ export function ForgotPasswordPage() {
   const onSubmit = async ({ email }: z.input<typeof forgotPasswordSchema>) => {
     try {
       // Same response whether or not the account exists (no user enumeration).
-      await sb().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${window.location.origin}/reset-password` });
+      await sb().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${webOrigin()}/reset-password` });
       setSent(true);
     } catch {
       toast.error(t('errors.generic'));

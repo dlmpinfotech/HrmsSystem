@@ -1,3 +1,4 @@
+import { isNativeApp, webOrigin } from './native';
 import { supabase } from './supabase';
 
 export class ApiError extends Error {
@@ -30,7 +31,8 @@ export async function api<T = unknown>(path: string, { method = 'GET', body, aut
 
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal });
+    // Inside the iPhone app there is no Netlify origin, so call the live site directly.
+    res = await fetch(`${isNativeApp ? webOrigin() : ''}/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal });
   } catch {
     throw new ApiError(0, 'network_error', 'Network error');
   }

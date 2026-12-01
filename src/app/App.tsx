@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useRouteError } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { RedirectIfAuthed, RequireArea, RequireCompanyAdmin, RequireHr, RequireNotEmployee, RequirePermission } from '@/features/auth/guards';
 import { ThemeProvider, useTheme } from '@/features/branding/ThemeProvider';
 import { SCHEMA_MISSING_CODES } from '@/lib/api';
+import { listenForAppLinks } from '@/lib/native';
 import * as Marketing from '@/features/marketing/pages';
 
 // Authenticated areas are code-split so the public website stays light.
@@ -217,6 +218,8 @@ function ThemedToaster() {
 }
 
 export function App() {
+  // iPhone app: open email links (sign-up confirm, invite, reset) on the matching page.
+  useEffect(() => listenForAppLinks((path) => void router.navigate(path)), []);
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>

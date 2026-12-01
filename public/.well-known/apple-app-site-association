@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.dlmpinfotech.hrmscloud"],
+        "components": [
+          { "/": "/login*", "comment": "Sign-up confirmation links" },
+          { "/": "/reset-password*", "comment": "Invitation and password-reset links" }
+        ]
+      }
+    ]
+  }
+}

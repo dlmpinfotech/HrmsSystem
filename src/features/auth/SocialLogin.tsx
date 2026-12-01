@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { env } from '@/lib/env';
+import { isNativeApp } from '@/lib/native';
 import { sb } from '@/lib/supabase';
 
 export type SocialProvider = 'google' | 'azure';
@@ -91,6 +92,10 @@ export function SocialLogin({ onError }: { onError: (message: string) => void })
     }
     // On success the browser leaves for the provider's sign-in page.
   };
+
+  // Not in the iPhone app: Google blocks sign-in inside app web views, and App Store rule 4.8
+  // would also require "Sign in with Apple". Email + password works there.
+  if (isNativeApp) return null;
 
   return (
     <div className="space-y-3">

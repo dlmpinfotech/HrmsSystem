@@ -28,9 +28,15 @@ export function json(data: unknown, status = 200, headers: Record<string, string
   });
 }
 
-/** Origins allowed to call the API from a browser: the site itself plus ALLOWED_ORIGINS. */
+/**
+ * The iPhone app's page origin (Capacitor). No website can send this Origin header,
+ * so allowing it does not open the API to cross-site requests.
+ */
+export const NATIVE_APP_ORIGIN = 'capacitor://localhost';
+
+/** Origins allowed to call the API from a browser: the site itself, the iPhone app, plus ALLOWED_ORIGINS. */
 export function allowedOrigins(requestUrl: URL): Set<string> {
-  const list = new Set<string>([requestUrl.origin]);
+  const list = new Set<string>([requestUrl.origin, NATIVE_APP_ORIGIN]);
   for (const key of ['URL', 'DEPLOY_PRIME_URL', 'DEPLOY_URL']) {
     const v = process.env[key];
     if (v) list.add(v.replace(/\/$/, ''));
