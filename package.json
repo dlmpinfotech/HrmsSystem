@@ -13,17 +13,20 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "ios:build": "tsc --noEmit -p tsconfig.json && vite build --mode ios && cap sync ios",
+    "mobile:build": "tsc --noEmit -p tsconfig.json && vite build --mode mobile && cap sync",
     "ios:open": "cap open ios",
-    "test:all":"npm run typecheck && npm run test && npm run test:e2e"
+    "android:open": "cap open android",
+    "test:all": "npm run typecheck && npm run test && npm run test:e2e"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@capacitor/app": "^9.0.2",
-    "@capacitor/core": "^9.0.0",
-    "@capacitor/ios": "^9.0.0",
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2",
+    "@capgo/capacitor-social-login": "8.7.11",
     "@dnd-kit/core": "^6.3.1",
     "@hookform/resolvers": "^7.0.6",
     "@radix-ui/react-avatar": "^1.3.1",
@@ -56,7 +59,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0",
+    "@capacitor/cli": "8.6.2",
     "@electric-sql/pglite": "^0.5.16",
     "@netlify/functions": "^6.1.1",
     "@playwright/test": "^1.65.1",

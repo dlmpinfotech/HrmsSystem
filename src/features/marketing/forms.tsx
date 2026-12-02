@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/primitives';
 import { WhatsAppButton } from '@/components/shared/brand';
 import { CheckField, SelectField, TextField, TextareaField } from '@/components/shared/Field';
 import { ErrorState } from '@/components/shared/states';
+import { SocialLogin } from '@/features/auth/SocialLogin';
 import { SuccessPanel } from '@/features/marketing/sections';
 import { usePublicPlans } from '@/features/subscriptions/plans';
 import { getUtm, trackEvent } from '@/lib/analytics';
@@ -19,7 +20,7 @@ import { api, ApiError, errorKey } from '@/lib/api';
 import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CITIES, DEMO_MODES, EMPLOYEE_RANGES, FEATURE_INTERESTS, INDUSTRIES, type Language, type LeadSource } from '@shared/constants';
-import { demoBookingSchema, publicLeadSchema, trialSignupSchema, type DemoBookingInput, type PublicLeadInput, type TrialSignupInput } from '@shared/schemas';
+import { companySetupSchema, demoBookingSchema, publicLeadSchema, trialSignupSchema, type CompanySetupInput, type DemoBookingInput, type PublicLeadInput, type TrialSignupInput } from '@shared/schemas';
 import { istDateString } from '@shared/slots';
 
 /** Timing + honeypot metadata every public form sends for spam protection. */
@@ -376,7 +377,68 @@ export function TrialForm({ onDone }: { onDone: (needsConfirmation: boolean, ema
         <CheckField label={t('form.whatsappOptIn')} {...register('whatsapp_opt_in')} />
       </div>
       <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>{t('trial.submit')}</Button>
+      {/* Sign up with Google: after the provider sign-in, /no-access shows the company setup form. */}
+      <SocialLogin mode="signup" onError={(message) => toast.error(message)} />
       <p className="text-center text-sm text-muted-foreground">{t('auth.haveAccount')} <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">{t('auth.signIn')}</Link></p>
+    </form>
+  );
+}
+
+/** Company details for someone who signed up with Google/Microsoft (the login already exists). */
+export function CompanySetupForm({ defaultName, onDone }: { defaultName?: string; onDone: () => void }) {
+  const { t, i18n } = useTranslation();
+  const meta = useFormMeta();
+  const { data: plans = [] } = usePublicPlans();
+  const selectable = plans.filter((p) => p.price_monthly !== null);
+  const options = CompanyOptions();
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<CompanySetupInput>({
+    resolver: zodResolver(companySetupSchema) as never,
+    defaultValues: { contact_name: defaultName ?? '', plan_key: 'business', consent: false as never, whatsapp_opt_in: false },
+  });
+
+  const onSubmit = async (values: CompanySetupInput) => {
+    try {
+      await api('/onboarding/company', { method: 'POST', body: { ...values, language: i18n.language as Language, ...meta() } });
+      trackEvent('sign_up', { method: 'social' });
+      toast.success(t('setup.done'));
+      onDone();
+    } catch (err) {
+      if (!applyServerErrors(err, setError)) toast.error(t(errorKey(err), { defaultValue: t('errors.generic') }));
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit as never)} noValidate className="space-y-4 text-left">
+      <Honeypot register={() => register('website')} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label={t('form.companyName')} required autoComplete="organization" error={errors.company_name?.message} {...register('company_name')} />
+        <TextField label={t('form.contactPerson')} required autoComplete="name" error={errors.contact_name?.message} {...register('contact_name')} />
+        <TextField label={t('form.phone')} required type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" error={errors.phone?.message} {...register('phone')} />
+        <SelectField label={t('form.city')} defaultValue="" error={errors.city?.message} {...register('city')}>
+          <option value="">{t('form.select')}</option>
+          {options.cities}
+        </SelectField>
+        <SelectField label={t('form.industry')} defaultValue="" error={errors.industry?.message} {...register('industry')}>
+          <option value="">{t('form.select')}</option>
+          {options.industries}
+        </SelectField>
+        <SelectField label={t('form.employees')} defaultValue="" error={errors.employee_count?.message} {...register('employee_count')}>
+          <option value="">{t('form.select')}</option>
+          {options.employees}
+        </SelectField>
+        <SelectField label={t('trial.plan')} error={errors.plan_key?.message} className="sm:col-span-2" {...register('plan_key')}>
+          {selectable.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
+        </SelectField>
+      </div>
+      <div className="space-y-2 rounded-lg bg-muted/60 p-3">
+        <CheckField
+          label={<>{t('trial.agree')} <Link to="/terms" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">{t('nav.terms')}</Link> · <Link to="/privacy" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">{t('nav.privacy')}</Link></>}
+          error={errors.consent?.message}
+          {...register('consent')}
+        />
+        <CheckField label={t('form.whatsappOptIn')} {...register('whatsapp_opt_in')} />
+      </div>
+      <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>{t('trial.submit')}</Button>
     </form>
   );
 }

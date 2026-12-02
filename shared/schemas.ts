@@ -119,6 +119,10 @@ export const trialSignupSchema = z.object({
 });
 export type TrialSignupInput = z.input<typeof trialSignupSchema>;
 
+/** Starting a trial after signing in with Google/Microsoft: the login already has the email. */
+export const companySetupSchema = trialSignupSchema.omit({ email: true, password: true });
+export type CompanySetupInput = z.input<typeof companySetupSchema>;
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'validation.required'),

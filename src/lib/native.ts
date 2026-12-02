@@ -12,7 +12,7 @@ export const isNativeApp = Capacitor.isNativePlatform();
  */
 export function webOrigin(): string {
   if (isNativeApp) {
-    if (!env.siteUrl) throw new Error('VITE_SITE_URL must be set for the iPhone app build');
+    if (!env.siteUrl) throw new Error('VITE_SITE_URL must be set for the phone app build (.env.mobile)');
     return env.siteUrl;
   }
   return window.location.origin;
@@ -20,7 +20,7 @@ export function webOrigin(): string {
 
 /**
  * Email links (confirm sign-up, invitation, password reset) are https links to the live
- * site. With Universal Links set up (docs/IOS.md) iOS opens them in the app; this sends
+ * site. With Universal Links set up (docs/MOBILE.md) iOS opens them in the app; this sends
  * the path and query to the router so the same pages handle them. Returns a cleanup.
  */
 export function listenForAppLinks(navigate: (path: string) => void): () => void {

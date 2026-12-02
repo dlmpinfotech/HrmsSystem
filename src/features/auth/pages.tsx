@@ -14,6 +14,7 @@ import { FullPageLoader } from '@/components/shared/states';
 import { LanguageSwitcher, ThemeToggle } from '@/components/shared/widgets';
 import { personaHome, useAuth, type PersonaKind } from '@/features/auth/AuthProvider';
 import { SocialLogin } from '@/features/auth/SocialLogin';
+import { CompanySetupForm } from '@/features/marketing/forms';
 import { isSupabaseConfigured } from '@/lib/env';
 import { webOrigin } from '@/lib/native';
 import { sb } from '@/lib/supabase';
@@ -196,10 +197,20 @@ export function ResetPasswordPage() {
 
 export function NoAccessPage() {
   const { t } = useTranslation();
-  const { signOut, profile, loading, homePath } = useAuth();
+  const { signOut, profile, loading, homePath, refresh } = useAuth();
   const navigate = useNavigate();
   if (loading) return <FullPageLoader />;
   if (homePath !== '/no-access') return <Navigate to={homePath} replace />;
+  // Signed in (e.g. with Google) but in no company: let them start their own free trial.
+  if (profile?.is_active !== false && profile?.email) {
+    return (
+      <AuthFrame title={t('setup.title')} subtitle={t('setup.subtitle', { email: profile.email })}>
+        <CompanySetupForm defaultName={profile.full_name ?? ''} onDone={() => void refresh()} />
+        <p className="mt-5 text-center text-xs text-muted-foreground">{t('setup.invited', { email: profile.email })}</p>
+        <Button variant="ghost" className="mt-2 w-full" onClick={() => void signOut().then(() => navigate('/login'))}>{t('auth.signOut')}</Button>
+      </AuthFrame>
+    );
+  }
   return (
     <AuthFrame title={t('auth.noAccessTitle')}>
       <div className="flex flex-col items-center gap-4 text-center">

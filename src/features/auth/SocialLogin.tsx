@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { env } from '@/lib/env';
-import { isNativeApp } from '@/lib/native';
+import { isNativeApp, webOrigin } from '@/lib/native';
 import { sb } from '@/lib/supabase';
 
 export type SocialProvider = 'google' | 'azure';
@@ -57,7 +57,7 @@ function oauthErrorFromUrl(): string | null {
  * "Continue with Google / Microsoft". The person must already be invited to (or own) a company
  * with the same email — a brand-new social login with no invitation lands on "No access yet".
  */
-export function SocialLogin({ onError }: { onError: (message: string) => void }) {
+export function SocialLogin({ onError, mode = 'signin' }: { onError: (message: string) => void; mode?: 'signin' | 'signup' }) {
   const { t } = useTranslation();
   const providers = useEnabledProviders();
   const [busy, setBusy] = useState<SocialProvider | null>(null);
@@ -69,17 +69,35 @@ export function SocialLogin({ onError }: { onError: (message: string) => void })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A provider switched off in Supabase shows as "Coming soon" and turns on by itself once
+  // it is enabled there. Microsoft has no phone-app sign-in yet.
+  const available = (provider: SocialProvider) =>
+    !(providers.data && !providers.data[provider]) && !(isNativeApp && (provider === 'azure' || !env.googleWebClientId));
+
   const start = async (provider: SocialProvider) => {
     const name = provider === 'google' ? 'Google' : 'Microsoft';
-    if (providers.data && !providers.data[provider]) {
+    if (!available(provider)) {
       onError(t('auth.providerNotEnabled', { provider: name }));
       return;
     }
     setBusy(provider);
+    if (isNativeApp) {
+      // The phone's own Google account picker (Google blocks its web page inside apps).
+      try {
+        const { signInWithGoogleNative } = await import('@/lib/googleNative');
+        await signInWithGoogleNative();
+      } catch (err) {
+        const message = (err as Error).message ?? '';
+        if (!/cancel/i.test(message)) onError(t('auth.oauthFailed', { reason: message }));
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     const { error } = await sb().auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${window.location.origin}/login`,
+        redirectTo: `${webOrigin()}/login`,
         // Microsoft needs the email scope to return the address used to match invitations.
         scopes: provider === 'azure' ? 'openid email profile' : undefined,
         // Always show the account picker so people with several accounts choose the right one.
@@ -93,26 +111,36 @@ export function SocialLogin({ onError }: { onError: (message: string) => void })
     // On success the browser leaves for the provider's sign-in page.
   };
 
-  // Not in the iPhone app: Google blocks sign-in inside app web views, and App Store rule 4.8
-  // would also require "Sign in with Apple". Email + password works there.
-  if (isNativeApp) return null;
+  const button = (provider: SocialProvider, label: string, icon: ReactNode) => {
+    const on = available(provider);
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="h-auto min-h-11 w-full flex-wrap whitespace-normal py-2"
+        aria-label={on ? t(provider === 'google' ? 'auth.continueGoogle' : 'auth.continueMicrosoft') : `${label} — ${t('auth.comingSoon')}`}
+        loading={busy === provider}
+        disabled={Boolean(busy) || !on}
+        onClick={() => void start(provider)}
+      >
+        {busy !== provider && icon}
+        {label}
+        {!on && <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">{t('auth.comingSoon')}</span>}
+      </Button>
+    );
+  };
 
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
-        {t('auth.or')}
+        {t(mode === 'signup' ? 'auth.orSignUpWith' : 'auth.or')}
         <span className="h-px flex-1 bg-border" />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" size="lg" className="w-full" aria-label={t('auth.continueGoogle')} loading={busy === 'google'} disabled={Boolean(busy)} onClick={() => void start('google')}>
-          {busy !== 'google' && <GoogleIcon />}
-          Google
-        </Button>
-        <Button type="button" variant="outline" size="lg" className="w-full" aria-label={t('auth.continueMicrosoft')} loading={busy === 'azure'} disabled={Boolean(busy)} onClick={() => void start('azure')}>
-          {busy !== 'azure' && <MicrosoftIcon />}
-          Microsoft
-        </Button>
+        {button('google', 'Google', <GoogleIcon />)}
+        {button('azure', 'Microsoft', <MicrosoftIcon />)}
       </div>
     </div>
   );
