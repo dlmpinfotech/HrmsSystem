@@ -1,0 +1,84 @@
+name: iOS build (unsigned, for testing)
+
+# Builds the iPhone app on GitHub's Macs and uploads an unsigned .ipa you can install on
+# your own iPhone with a free Apple ID (e.g. Sideloadly — the app then works for 7 days).
+# Needs one repository secret, ENV_MOBILE = the contents of your .env.mobile file.
+# See docs/MOBILE.md → "iPhone build on GitHub".
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'shared/**'
+      - 'public/**'
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: App settings (.env.mobile from the ENV_MOBILE secret)
+        env:
+          ENV_MOBILE: ${{ secrets.ENV_MOBILE }}
+        run: |
+          if [ -z "$ENV_MOBILE" ]; then
+            echo "::error::Add the ENV_MOBILE secret (Settings → Secrets and variables → Actions) with the contents of .env.mobile"
+            exit 1
+          fi
+          printf '%s\n' "$ENV_MOBILE" > .env.mobile
+
+      - name: Web build + copy into the iOS project
+        run: |
+          npx tsc --noEmit -p tsconfig.json
+          npx vite build --mode mobile
+          npx cap sync ios
+
+      - name: Build the app (no signing)
+        run: |
+          xcodebuild -list -project ios/App/App.xcodeproj
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry HRMSCloud-unsigned.ipa Payload
+          ls -lh HRMSCloud-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HRMSCloud-iOS-unsigned
+          path: HRMSCloud-unsigned.ipa
+          retention-days: 14

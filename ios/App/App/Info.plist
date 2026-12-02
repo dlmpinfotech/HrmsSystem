@@ -66,5 +66,17 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>GoogleSignIn</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Google iOS client ID, reversed (Google Sign-In callback) -->
+				<string>com.googleusercontent.apps.591014844207-bedtdg01hu44r4remvrbb1njahg2bhqt</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

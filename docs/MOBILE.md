@@ -81,6 +81,26 @@ npm run mobile:build      # web build with .env.mobile + copy into ios/ and andr
 5. App Store Connect → TestFlight → fill in the listing, privacy details and a **demo login for
    the reviewer** → **Submit for Review**.
 
+### iPhone build on GitHub (no Mac, free)
+
+`.github/workflows/ios.yml` builds the app on GitHub's Macs (free minutes: about 200 Mac
+minutes / month on a private repo) and uploads an **unsigned** `.ipa`.
+
+1. GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret**:
+   name `ENV_MOBILE`, value = the whole contents of your `.env.mobile`.
+2. **Actions → iOS build (unsigned, for testing) → Run workflow** (it also runs on every push
+   to `main` that changes the app).
+3. Open the finished run → **Artifacts → HRMSCloud-iOS-unsigned** → download and unzip →
+   `HRMSCloud-unsigned.ipa`.
+4. Install on your iPhone from Windows with **Sideloadly** (sideloadly.io; needs iTunes and
+   iCloud for Windows): plug in the iPhone, drop the `.ipa`, sign in with a **separate free
+   Apple ID**, Start. On the iPhone: **Settings → General → VPN & Device Management** → trust
+   the developer, and turn on **Settings → Privacy & Security → Developer Mode**.
+
+Free-Apple-ID installs expire after **7 days** (re-install to renew), max 3 apps, only your
+own plugged-in phones. For TestFlight / the App Store, get the Apple Developer account and
+extend the workflow to sign and upload.
+
 ## 4. Email links opening the app (optional)
 
 Without this, links in emails (confirm sign-up, invitation, password reset) open the website,
