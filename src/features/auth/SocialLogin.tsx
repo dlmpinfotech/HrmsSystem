@@ -72,7 +72,7 @@ export function SocialLogin({ onError, mode = 'signin' }: { onError: (message: s
   // A provider switched off in Supabase shows as "Coming soon" and turns on by itself once
   // it is enabled there. Microsoft has no phone-app sign-in yet.
   const available = (provider: SocialProvider) =>
-    !(providers.data && !providers.data[provider]) && !(isNativeApp && (provider === 'azure' || !env.googleWebClientId));
+    providers.data?.[provider] === true && !(isNativeApp && (provider === 'azure' || !env.googleWebClientId));
 
   const start = async (provider: SocialProvider) => {
     const name = provider === 'google' ? 'Google' : 'Microsoft';
@@ -114,20 +114,27 @@ export function SocialLogin({ onError, mode = 'signin' }: { onError: (message: s
   const button = (provider: SocialProvider, label: string, icon: ReactNode) => {
     const on = available(provider);
     return (
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="h-auto min-h-11 w-full flex-wrap whitespace-normal py-2"
-        aria-label={on ? t(provider === 'google' ? 'auth.continueGoogle' : 'auth.continueMicrosoft') : `${label} — ${t('auth.comingSoon')}`}
-        loading={busy === provider}
-        disabled={Boolean(busy) || !on}
-        onClick={() => void start(provider)}
-      >
-        {busy !== provider && icon}
-        {label}
-        {!on && <span className="ml-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">{t('auth.comingSoon')}</span>}
-      </Button>
+      <div className="relative">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="w-full"
+          aria-label={on ? t(provider === 'google' ? 'auth.continueGoogle' : 'auth.continueMicrosoft') : `${label} — ${t('auth.comingSoon')}`}
+          loading={busy === provider}
+          disabled={Boolean(busy) || !on}
+          onClick={() => void start(provider)}
+        >
+          {busy !== provider && icon}
+          {label}
+        </Button>
+        {/* Small pill on the top-right corner (outside the button so it is not faded). */}
+        {!on && providers.data && (
+          <span aria-hidden className="pointer-events-none absolute -top-2 right-2 rounded-full border bg-background px-2 py-px text-[10px] font-semibold uppercase leading-4 text-muted-foreground shadow-sm">
+            {t('auth.comingSoon')}
+          </span>
+        )}
+      </div>
     );
   };
 
