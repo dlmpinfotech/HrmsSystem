@@ -166,11 +166,9 @@ export function SubscriptionPanel({ companyId, manage }: { companyId: string; ma
 
 // ── Invoice print view (browser "Save as PDF") ────────────────────────
 export function printInvoice(inv: Invoice, companyName: string, brand: string) {
-  const w = window.open('', '_blank', 'noopener,width=800,height=900');
-  if (!w) return;
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
   const money = (n: number) => formatCurrency(n, 'en');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(inv.invoice_number)}</title>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(inv.invoice_number)}</title>
 <style>body{font-family:Arial,'Noto Sans Tamil',sans-serif;color:#0f172a;padding:40px;max-width:720px;margin:auto}h1{margin:0;color:#4f46e5}table{width:100%;border-collapse:collapse;margin-top:24px}td,th{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}.r{text-align:right}.muted{color:#64748b;font-size:13px}</style></head><body>
 <h1>${esc(brand)}</h1><p class="muted">Tax invoice</p>
 <p><strong>${esc(inv.invoice_number)}</strong><br/><span class="muted">Issued ${esc(formatDate(inv.issued_at))}${inv.due_at ? ` · Due ${esc(formatDate(inv.due_at))}` : ''}</span></p>
@@ -180,8 +178,16 @@ export function printInvoice(inv: Invoice, companyName: string, brand: string) {
 <tr><td class="r">GST</td><td class="r">${money(inv.tax_amount)}</td></tr>
 <tr><td class="r"><strong>Total</strong></td><td class="r"><strong>${money(inv.total)}</strong></td></tr>
 </tbody></table><p class="muted" style="margin-top:24px">Status: ${esc(inv.status.toUpperCase())}</p>
-<script>window.onload=function(){window.print()}</script></body></html>`);
-  w.document.close();
+</body></html>`;
+  // Open the invoice from a Blob URL (same origin, so it can be printed) instead of writing into a blank window.
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  const w = window.open(url, '_blank', 'width=800,height=900');
+  if (!w) {
+    URL.revokeObjectURL(url);
+    return;
+  }
+  w.addEventListener('load', () => w.print());
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 // ── Invoices + payments ───────────────────────────────────────────────
