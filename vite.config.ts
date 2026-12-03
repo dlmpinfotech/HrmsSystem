@@ -3,8 +3,15 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    // Phone apps: not edge-to-edge, so Android's status/navigation bars never cover the header or footer.
+    {
+      name: 'mobile-viewport-fit',
+      transformIndexHtml: (html: string) => (mode === 'mobile' ? html.replace('viewport-fit=cover', 'viewport-fit=auto') : html),
+    },
+  ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),
@@ -43,4 +50,4 @@ export default defineConfig({
     testTimeout: 30000,
     hookTimeout: 60000,
   },
-});
+}));

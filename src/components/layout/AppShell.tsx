@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { Check, ChevronsLeft, ChevronsUpDown, Ellipsis, LogOut, Menu, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -14,6 +14,7 @@ import { PageTransition } from '@/components/layout/PublicLayout';
 import { personaHome, useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/branding/ThemeProvider';
 import { cn, storage } from '@/lib/utils';
+import { useSwipeNav } from '@/hooks/useSwipeNav';
 
 export interface NavItem {
   to: string;
@@ -94,10 +95,14 @@ function SideNav({ nav, collapsed, onNavigate }: { nav: NavItem[]; collapsed?: b
 }
 
 /** Phone bottom bar: up to four key destinations plus "More" (opens the full menu). */
+function bottomItems(nav: NavItem[]): NavItem[] {
+  const flagged = nav.filter((n) => n.mobile);
+  return (flagged.length >= 2 ? flagged : nav).slice(0, 4);
+}
+
 function BottomNav({ nav, onMore }: { nav: NavItem[]; onMore: () => void }) {
   const { t } = useTranslation();
-  const flagged = nav.filter((n) => n.mobile);
-  const items = (flagged.length >= 2 ? flagged : nav).slice(0, 4);
+  const items = bottomItems(nav);
   const cell = 'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium leading-tight';
   return (
     <nav aria-label={t('nav.main')} className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_hsl(var(--foreground)/0.25)] backdrop-blur-xl lg:hidden">
@@ -197,6 +202,23 @@ export function AppShell({ nav, brandName, logoUrl, homeTo, topbarExtra, banner 
   const topbarLayout = branding?.appearance.navLayout === 'topbar';
 
   useEffect(() => setDrawer(false), [location.pathname]);
+
+  // Swipe gestures on phones: edge → menu, left closes it, left/right switch tabs or go back.
+  const navigate = useNavigate();
+  useSwipeNav({
+    drawerOpen: drawer,
+    onOpenDrawer: () => setDrawer(true),
+    onCloseDrawer: () => setDrawer(false),
+    onPageSwipe: (direction) => {
+      const tabs = bottomItems(nav);
+      const at = tabs.findIndex((item) => matchPath({ path: item.to, end: item.end ?? false }, location.pathname));
+      const atRoot = tabs.some((item) => item.to === location.pathname || `${item.to}/` === location.pathname);
+      if (at >= 0 && atRoot) {
+        const next = tabs[at + (direction === -1 ? 1 : -1)];
+        if (next) navigate(next.to);
+      } else if (direction === 1 && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    },
+  });
   const toggle = () => {
     setCollapsed((c) => {
       storage.set(COLLAPSE_KEY, c ? '0' : '1');
@@ -241,7 +263,7 @@ export function AppShell({ nav, brandName, logoUrl, homeTo, topbarExtra, banner 
                   <Menu />
                 </Button>
               </DialogTrigger>
-              <DialogContent side="left" className="border-sidebar-foreground/10 bg-sidebar p-0 text-sidebar-foreground" closeLabel={t('common.close')}>
+              <DialogContent side="left" data-drawer className="border-sidebar-foreground/10 bg-sidebar p-0 text-sidebar-foreground" closeLabel={t('common.close')}>
                 <DialogTitle className="sr-only">{t('nav.menu')}</DialogTitle>
                 <DialogDescription className="sr-only">{t('nav.main')}</DialogDescription>
                 <div className="flex h-16 shrink-0 items-center px-4">

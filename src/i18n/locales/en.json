@@ -2697,5 +2697,22 @@
     "subtitle": "You're signed in as {{email}}. Tell us about your company to start your free trial.",
     "invited": "Waiting for an invitation from your employer? Ask them to invite {{email}} — you don't need this form.",
     "done": "Your free trial has started."
+  },
+  "biometric": {
+    "title": "Fingerprint / Face login",
+    "body": "Sign in on this phone with your fingerprint or face instead of typing your password. You can still use Google or your email and password.",
+    "bodyOff": "Turned on for this phone. Turn it off to require your password or Google every time.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "turnedOn": "Fingerprint / Face login is on for this phone.",
+    "turnedOff": "Fingerprint / Face login is off.",
+    "phoneOnly": "Available in the HRMS Cloud phone app (Android and iPhone).",
+    "noSensor": "This phone has no fingerprint or face set up. Add one in the phone's Settings first.",
+    "promptTitle": "Confirm it's you",
+    "promptReason": "Use your fingerprint or face to continue",
+    "signIn": "Sign in with fingerprint / face",
+    "failed": "Could not turn it on. Please try again.",
+    "expired": "Fingerprint / Face login expired. Sign in with your password or Google, then turn it on again.",
+    "tryAgain": "Fingerprint / face did not match. Try again."
   }
 }

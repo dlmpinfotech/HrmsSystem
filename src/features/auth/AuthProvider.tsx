@@ -3,7 +3,8 @@ import type { Session, User } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RoleKey } from '@shared/constants';
 import { can as canDo, isStaff as isStaffRole, type Permission } from '@shared/permissions';
-import { supabase } from '@/lib/supabase';
+import { biometricEnabledFor, syncBiometricToken } from '@/lib/biometric';
+import { AUTH_STORAGE_KEY, supabase } from '@/lib/supabase';
 import { storage } from '@/lib/utils';
 import type { Company, CompanyMembership, Profile } from '@/types/db';
 
@@ -153,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
+      void syncBiometricToken(next);
       if (!next) {
         setIdentity(EMPTY);
         setLoading(false);
@@ -191,13 +193,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const signOut = useCallback(async () => {
+    // With fingerprint / Face login on, sign out of this phone only: dropping the stored session first
+    // skips the server-side revoke, so the token kept in the phone's secure storage stays valid.
+    if (biometricEnabledFor(userId)) storage.remove(AUTH_STORAGE_KEY);
     await supabase?.auth.signOut();
     queryClient.clear(); // never leave one tenant's cached data for the next user
     storage.remove(ACTIVE_COMPANY_KEY);
     storage.remove(PERSONA_KEY);
     setActiveCompanyId(null);
     setPick(null);
-  }, [queryClient]);
+  }, [queryClient, userId]);
 
   const personas = useMemo(
     () => buildPersonas(isStaffRole(identity.roles), identity.profile?.is_active ? identity.memberships : [], identity.employees),

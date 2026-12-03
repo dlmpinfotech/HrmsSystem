@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { TextField } from '@/components/shared/Field';
 import { ErrorState, FullPageLoader, ListSkeleton } from '@/components/shared/states';
 import { ConfirmDialog, LanguageSwitcher, ThemeToggle } from '@/components/shared/widgets';
 import { Logo, Seo } from '@/components/shared/brand';
+import { BiometricCard } from '@/features/auth/biometric';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { sb } from '@/lib/supabase';
 
@@ -61,6 +62,11 @@ export function MfaChallengePage() {
       toast.error(t('mfa.wrongCode'));
     },
   });
+  // Verify as soon as the sixth digit is typed — no button press needed.
+  useEffect(() => {
+    if (code.length === 6 && !verify.isPending) verify.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
   if (loading) return <FullPageLoader />;
   if (!session) return <Navigate to="/login" replace />;
   if (!mfaPending && !verify.isPending) return <Navigate to={back ?? homePath} replace />;
@@ -140,6 +146,10 @@ export function SecurityPage() {
     },
     onError: () => toast.error(t('errors.generic')),
   });
+  useEffect(() => {
+    if (setup && code.length === 6 && !confirm.isPending) confirm.mutate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
   const others = useMutation({
     mutationFn: async () => {
       const { error } = await sb().auth.signOut({ scope: 'others' });
@@ -190,6 +200,7 @@ export function SecurityPage() {
             )}
           </CardContent>
         </Card>
+        <BiometricCard />
         <Card>
           <CardHeader><CardTitle>{t('mfa.devices')}</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-3">

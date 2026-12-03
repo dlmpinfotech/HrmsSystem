@@ -13,6 +13,7 @@ import { TextField } from '@/components/shared/Field';
 import { FullPageLoader } from '@/components/shared/states';
 import { LanguageSwitcher, ThemeToggle } from '@/components/shared/widgets';
 import { personaHome, useAuth, type PersonaKind } from '@/features/auth/AuthProvider';
+import { BiometricSignIn } from '@/features/auth/biometric';
 import { SocialLogin } from '@/features/auth/SocialLogin';
 import { CompanySetupForm } from '@/features/marketing/forms';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -93,6 +94,7 @@ export function LoginPage() {
     <AuthFrame title={t('auth.welcomeBack')} subtitle={t('auth.signInSubtitle')}>
       <Seo title={t('auth.signIn')} noindex />
       {(params.get('confirmed') || confirmed) && <p className="mb-4 flex items-center gap-2 rounded-lg bg-success/10 p-3 text-sm text-success"><CheckCircle2 className="size-4" aria-hidden />{t('auth.confirmed')}</p>}
+      <BiometricSignIn onError={(message) => setError(message)} />
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <TextField label={t('form.email')} type="email" autoComplete="email" inputMode="email" error={errors.email?.message} {...register('email')} />
         <TextField label={t('auth.password')} type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
