@@ -533,10 +533,10 @@ export const payrollSettingsSchema = z.object({
 });
 export type PayrollSettingsInput = z.input<typeof payrollSettingsSchema>;
 
-/** Buying a plan by UPI: create the invoice, then report the transaction number. */
+/** Buying a plan by UPI: get the price, then report the transaction number. */
 export const upiActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('checkout'), company_id: z.string().uuid(), plan_id: z.string().uuid(), billing_frequency: z.enum(['monthly', 'quarterly', 'yearly']) }),
-  z.object({ action: z.literal('submit'), invoice_id: z.string().uuid(), reference: z.string().trim().regex(/^\d{12}$/, 'validation.utr') }),
+  z.object({ action: z.literal('submit'), company_id: z.string().uuid(), plan_id: z.string().uuid(), billing_frequency: z.enum(['monthly', 'quarterly', 'yearly']), reference: z.string().trim().regex(/^\d{12}$/, 'validation.utr') }),
 ]);
 
 /** Razorpay auto-pay: check, start or stop the mandate. */

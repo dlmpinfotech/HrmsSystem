@@ -15,7 +15,7 @@ describe('plan pricing and UPI', () => {
 
   it('accepts only a 12-digit transaction number', () => {
     const id = '00000000-0000-0000-0000-000000000001';
-    expect(upiActionSchema.safeParse({ action: 'submit', invoice_id: id, reference: '123456789012' }).success).toBe(true);
-    expect(upiActionSchema.safeParse({ action: 'submit', invoice_id: id, reference: 'paid' }).success).toBe(false);
+    expect(upiActionSchema.safeParse({ action: 'submit', company_id: id, plan_id: id, billing_frequency: 'monthly', reference: '123456789012' }).success).toBe(true);
+    expect(upiActionSchema.safeParse({ action: 'submit', company_id: id, plan_id: id, billing_frequency: 'monthly', reference: 'paid' }).success).toBe(false);
   });
 });

@@ -194,6 +194,21 @@ describe('tenant isolation, roles and business rules (database)', () => {
     expect(audit.length).toBeGreaterThan(0);
   });
 
+  it('moves the subscription to a new plan only once its invoice is paid', async () => {
+    const [sub] = await db.admin<{ id: string; plan_id: string }>(`select id, plan_id from subscriptions where company_id = $1`, [acme.companyId]);
+    const [plan] = await db.admin<{ id: string }>(`select id from plans where id <> $1 limit 1`, [sub.plan_id]);
+    const [inv] = await db.admin<{ id: string }>(
+      `insert into invoices (company_id, subscription_id, amount, total, period_end, plan_id, billing_frequency) values ($1, $2, 4999, 5898.82, now() + interval '1 year', $3, 'yearly') returning id`,
+      [acme.companyId, sub.id, plan.id],
+    );
+    const current = () => db.admin<{ plan_id: string; billing_frequency: string; amount: string }>(`select plan_id, billing_frequency, amount from subscriptions where id = $1`, [sub.id]);
+    expect((await current())[0].plan_id).toBe(sub.plan_id);
+    const [p] = await db.as<{ id: string }>('authenticated', salesAdmin, `insert into payments (company_id, invoice_id, amount, recorded_by) values ($1, $2, 5898.82, $3) returning id`, [acme.companyId, inv.id, salesAdmin]);
+    await db.as('authenticated', salesAdmin, `select verify_payment($1)`, [p.id]);
+    const [after] = await current();
+    expect({ ...after, amount: Number(after.amount) }).toEqual({ plan_id: plan.id, billing_frequency: 'yearly', amount: 4999 });
+  });
+
   it('does not activate the subscription for a partial payment', async () => {
     const [sub] = await db.admin<{ id: string }>(`select id from subscriptions where company_id = $1`, [beta.companyId]);
     const [inv] = await db.admin<{ id: string }>(`insert into invoices (company_id, subscription_id, amount, total, period_end) values ($1, $2, 1000, 1180, now() + interval '1 month') returning id`, [beta.companyId, sub.id]);

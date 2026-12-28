@@ -254,7 +254,10 @@ export function BillingPanel({ companyId, companyName, manage, brand }: { compan
   };
 
   if (query.isPending) return <ListSkeleton rows={4} />;
-  const { invoices = [], payments = [] } = query.data ?? {};
+  const all = query.data ?? { invoices: [], payments: [] };
+  // The company sees paid invoices, and its own UPI transfer while it is being checked. Staff see everything.
+  const invoices = manage ? all.invoices : all.invoices.filter((i) => i.status === 'paid');
+  const payments = manage ? all.payments : all.payments.filter((p) => p.status === 'verified' || (p.status === 'pending' && p.method !== 'razorpay'));
 
   const invoiceCols: Column<Invoice>[] = [
     { key: 'no', header: t('billing.invoice'), primary: true, cell: (i) => <span className="font-semibold">{i.invoice_number}</span> },

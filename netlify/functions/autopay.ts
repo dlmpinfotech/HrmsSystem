@@ -54,7 +54,12 @@ export default defineHandler(
     if (live) throw new HttpError(409, 'autopay_exists', 'Auto-pay is already on.');
     // An abandoned, never-approved mandate is replaced.
     if (mandate?.status === 'created') await cancelAutopay(mandate.id);
-    const { sub, planName, amount, paidUntil } = await preparePurchase(db, body.company_id, body.plan_id, body.billing_frequency);
+    const { sub, planName, amount, paidUntil, change } = await preparePurchase(db, body.company_id, body.plan_id, body.billing_frequency);
+    // A mandate cannot carry a plan change: pay for the new plan once first.
+    if (change) throw new HttpError(409, 'plan_change');
+    if (sub.status !== 'active' && sub.status !== 'past_due') {
+      assertDb(await db.from('subscriptions').update({ plan_id: body.plan_id, billing_frequency: body.billing_frequency, amount }).eq('id', sub.id).select('id').single(), 'update subscription');
+    }
     const total = Math.round(amount * (1 + GST_RATE) * 100) / 100;
     const created = await createAutopay({
       name: `${planName} plan`,

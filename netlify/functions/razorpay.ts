@@ -1,12 +1,15 @@
 import type { Config } from '@netlify/functions';
 import { z } from 'zod';
-import { defineHandler, HttpError, assertDb } from '../lib/http';
+import { GST_RATE } from '../../shared/constants';
+import { defineHandler, HttpError } from '../lib/http';
 import { authenticate, isCompanyAdmin } from '../lib/auth';
 import { recordAutopayCharge } from '../lib/autopayCharge';
-import { createRazorpayOrder, razorpayConfigured, verifyRazorpaySignature } from '../lib/razorpay';
+import { preparePurchase } from '../lib/checkout';
+import { recordPlanCharge, type PlanOrder } from '../lib/planCharge';
+import { AUTOPAY_LIVE, createRazorpayOrder, fetchAutopay, fetchRazorpayOrder, razorpayConfigured, verifyRazorpaySignature } from '../lib/razorpay';
 import { getAdminClient } from '../lib/supabase';
 
-const orderSchema = z.object({ invoice_id: z.string().uuid() });
+const orderSchema = z.object({ company_id: z.string().uuid(), plan_id: z.string().uuid(), billing_frequency: z.enum(['monthly', 'quarterly', 'yearly']) });
 
 interface RazorpayEvent {
   event?: string;
@@ -19,7 +22,7 @@ interface RazorpayEvent {
 /**
  * Razorpay integration (optional — inactive until RAZORPAY_* variables are set).
  *  GET  /api/razorpay          → { configured }
- *  POST /api/razorpay          → customer admin creates an order for an unpaid invoice
+ *  POST /api/razorpay          → customer admin creates an order for a plan (nothing is written until it is paid)
  *  POST /api/razorpay?webhook=1 → signed webhook; the only path that verifies an online payment
  */
 export default defineHandler({ name: 'razorpay', methods: ['GET', 'POST'], webhook: true, noDb: true }, async ({ req, url, raw }) => {
@@ -41,7 +44,16 @@ export default defineHandler({ name: 'razorpay', methods: ['GET', 'POST'], webho
     if (event.event !== 'payment.captured' || !entity?.id || !entity.order_id) return { ok: true, ignored: true };
 
     const { data: payment } = await db.from('payments').select('id, amount, status').eq('razorpay_order_id', entity.order_id).maybeSingle();
-    if (!payment) return { ok: true, ignored: true };
+    if (!payment) {
+      const order = await fetchRazorpayOrder(entity.order_id);
+      // Auto-pay orders carry no such note; subscription.charged handles those.
+      if (order.notes?.kind !== 'plan') return { ok: true, ignored: true };
+      if (order.amount !== entity.amount) {
+        console.error('[razorpay] amount mismatch for order', entity.order_id);
+        return { ok: true, mismatch: true };
+      }
+      return recordPlanCharge(db, order.notes as unknown as PlanOrder, { orderId: entity.order_id, paymentId: entity.id, paise: order.amount });
+    }
     if (payment.status !== 'pending') return { ok: true, duplicate: true }; // webhook redelivery
     if (Math.round(Number(payment.amount) * 100) !== entity.amount) {
       console.error('[razorpay] amount mismatch for order', entity.order_id);
@@ -59,30 +71,16 @@ export default defineHandler({ name: 'razorpay', methods: ['GET', 'POST'], webho
 
   // Order creation — browser-initiated, so it needs a real session.
   const user = await authenticate(req, db);
-  const { invoice_id } = orderSchema.parse(raw ? JSON.parse(raw) : {});
-  const { data: invoice } = await db.from('invoices').select('id, company_id, subscription_id, total, status, invoice_number').eq('id', invoice_id).maybeSingle();
-  if (!invoice || !(await isCompanyAdmin(db, user.id, invoice.company_id))) throw new HttpError(404, 'invoice_not_found');
-  if (!['issued', 'overdue'].includes(invoice.status)) throw new HttpError(409, 'invoice_closed', 'This invoice cannot be paid.');
-
-  const order = await createRazorpayOrder(Number(invoice.total), invoice.invoice_number, { invoice_id: invoice.id });
-  assertDb(
-    await db
-      .from('payments')
-      .insert({
-        company_id: invoice.company_id,
-        invoice_id: invoice.id,
-        subscription_id: invoice.subscription_id,
-        amount: invoice.total,
-        method: 'razorpay',
-        status: 'pending',
-        razorpay_order_id: order.id,
-        recorded_by: user.id,
-        paid_on: new Date().toISOString().slice(0, 10),
-      })
-      .select('id')
-      .single(),
-    'create razorpay payment',
-  );
+  const body = orderSchema.parse(raw ? JSON.parse(raw) : {});
+  if (!(await isCompanyAdmin(db, user.id, body.company_id))) throw new HttpError(403, 'forbidden');
+  const { sub, planName, amount } = await preparePurchase(db, body.company_id, body.plan_id, body.billing_frequency);
+  // Paying by hand while a mandate is running would charge twice.
+  if (sub.razorpay_subscription_id && AUTOPAY_LIVE.includes((await fetchAutopay(sub.razorpay_subscription_id)).status)) {
+    throw new HttpError(409, 'autopay_exists', 'Auto-pay is already on.');
+  }
+  const total = Math.round(amount * (1 + GST_RATE) * 100) / 100;
+  const notes: PlanOrder & { kind: string } = { kind: 'plan', company_id: body.company_id, subscription_id: sub.id, plan_id: body.plan_id, billing_frequency: body.billing_frequency, plan_name: planName, amount: String(amount), user_id: user.id };
+  const order = await createRazorpayOrder(total, `plan-${Date.now()}`, { ...notes });
   return { ok: true, order_id: order.id, amount: order.amount, currency: order.currency, key_id: process.env.RAZORPAY_KEY_ID };
 });
 

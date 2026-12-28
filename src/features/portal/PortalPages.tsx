@@ -20,9 +20,10 @@ import { CompanyProfileForm } from '@/features/customers/CustomersPage';
 import { CompanyPeople } from '@/features/customers/people';
 import { useMyEmployee } from '@/features/hr/api';
 import { OnboardingChecklist } from '@/features/customers/shared';
-import { BillingPanel, SubscriptionPanel, useCompanySubscription } from '@/features/subscriptions/billing';
+import { BillingPanel, useCompanySubscription } from '@/features/subscriptions/billing';
 import { planFeatureText } from '@/features/subscriptions/plans';
-import { UpiCheckout } from '@/features/subscriptions/UpiCheckout';
+import { PlanCheckout } from '@/features/subscriptions/PlanCheckout';
+import { PlanHero } from '@/features/subscriptions/PlanHero';
 import { useTheme } from '@/features/branding/ThemeProvider';
 import { usePublicConfig } from '@/hooks/usePublicConfig';
 import { daysUntil, formatDate } from '@/lib/format';
@@ -227,20 +228,22 @@ export function PortalSubscriptionPage() {
   return (
     <>
       <PageHeader title={t('portal.nav.subscription')} description={t('portal.subscriptionSubtitle')} />
-      <div className="grid gap-5 xl:grid-cols-2">
-        <SubscriptionPanel companyId={activeCompany!.id} manage={false} />
-        {isCompanyAdmin && <UpiCheckout companyId={activeCompany!.id} />}
-        <Card>
-          <CardHeader><CardTitle>{t('portal.planIncludes')}</CardTitle></CardHeader>
-          <CardContent>
-            <ul className="space-y-2 text-sm">{plan?.features?.map((f, i) => <li key={i} className="flex gap-2"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{planFeatureText(f, i18n.language)}</li>)}</ul>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button variant="outline" asChild><Link to="/pricing" target="_blank">{t('portal.comparePlans')}</Link></Button>
-              <WhatsAppButton intent="sales_support" size="default">{t('portal.changePlanWhatsApp')}</WhatsAppButton>
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">{t('portal.changePlanNote')}</p>
-          </CardContent>
-        </Card>
+      <div className="space-y-8">
+        <PlanHero companyId={activeCompany!.id} />
+        {isCompanyAdmin ? (
+          <PlanCheckout companyId={activeCompany!.id} />
+        ) : (
+          <Card>
+            <CardHeader><CardTitle>{t('portal.planIncludes')}</CardTitle></CardHeader>
+            <CardContent>
+              <ul className="grid gap-2 text-sm sm:grid-cols-2">{plan?.features?.map((f, i) => <li key={i} className="flex gap-2"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{planFeatureText(f, i18n.language)}</li>)}</ul>
+            </CardContent>
+          </Card>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="ghost" asChild><Link to="/pricing" target="_blank">{t('portal.comparePlans')}</Link></Button>
+          <WhatsAppButton intent="sales_support" size="default">{t('checkout.talk')}</WhatsAppButton>
+        </div>
       </div>
     </>
   );

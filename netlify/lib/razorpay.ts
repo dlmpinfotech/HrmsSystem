@@ -75,6 +75,8 @@ export async function createAutopay(input: { name: string; totalInr: number; fre
   });
 }
 
+export const fetchRazorpayOrder = (id: string) => razorpayApi<{ id: string; amount: number; notes?: Record<string, string> }>(`/orders/${encodeURIComponent(id)}`);
+
 export const fetchAutopay = (id: string) => razorpayApi<RazorpaySubscription>(`/subscriptions/${encodeURIComponent(id)}`);
 
 /** Stops all future charges now. Access already paid for is not touched. */
