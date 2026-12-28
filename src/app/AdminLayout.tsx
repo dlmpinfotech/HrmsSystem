@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { BarChart3, Bell, Building2, CalendarDays, CreditCard, LayoutDashboard, LifeBuoy, MessageCircle, Settings, Users } from 'lucide-react';
+import { AlarmClock, BarChart3, Bell, Building2, CalendarDays, CreditCard, LayoutDashboard, LifeBuoy, MessageCircle, Settings, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/primitives';
 import { AppShell, HEADER_BUTTON, type NavItem } from '@/components/layout/AppShell';
@@ -35,7 +35,7 @@ function FollowUpBell() {
     <Tooltip label={t('nav.followUpsDue', { count })}>
       <Button variant="ghost" size="icon-sm" asChild aria-label={t('nav.followUpsDue', { count })} className={cn('relative', HEADER_BUTTON)}>
         <Link to="/admin/leads?assigned=me">
-          <Bell />
+          <AlarmClock />
           {count > 0 && <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{count > 99 ? '99+' : count}</span>}
         </Link>
       </Button>

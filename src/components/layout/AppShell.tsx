@@ -15,6 +15,7 @@ import { personaHome, useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/branding/ThemeProvider';
 import { cn, storage } from '@/lib/utils';
 import { useSwipeNav } from '@/hooks/useSwipeNav';
+import { NotificationBell } from '@/features/notifications/Inbox';
 
 export interface NavItem {
   to: string;
@@ -295,6 +296,7 @@ export function AppShell({ nav, brandName, logoUrl, homeTo, topbarExtra, banner 
 
             <div className="ml-auto flex items-center gap-1">
               {topbarExtra}
+              <NotificationBell />
               <LanguageSwitcher compact className={HEADER_BUTTON} />
               <ThemeToggle className={HEADER_BUTTON} />
               <UserMenu />

@@ -112,6 +112,41 @@ which works fine.
 - **Android:** add `public/.well-known/assetlinks.json` with the app's SHA-256 fingerprint and an
   `autoVerify` intent filter for `https://dlmphrms.netlify.app` in `android/app/src/main/AndroidManifest.xml`.
 
+## 5. Notifications (bell + phone push)
+
+Everyone signed in has a **bell** in the top bar (and a full list at `/portal/inbox` or `/admin/inbox`).
+The database raises a notification whenever something important happens, whichever screen made the
+change: leave requests and decisions, comp-off, leave encashment, attendance corrections, documents,
+HR helpdesk replies, payslips, assets, approval delegation, vendor support tickets, payments, invoices,
+leads and demos. The person who made the change is not notified about their own action.
+
+1. Run migrations `0019_app_notifications.sql` and `0020_passkeys.sql` in Supabase (SQL editor, in order).
+2. The bell works straight away. For **phone push**, add the settings below in Netlify and rebuild the app.
+
+**Android** (Firebase Cloud Messaging)
+1. Firebase console → create a project → add an Android app with the package `com.dlmpinfotech.hrmscloud`.
+2. Download `google-services.json` into `android/app/` (it is git-ignored on purpose; `build.gradle` picks it up).
+3. Project settings → Service accounts → Generate new private key → paste the JSON into the Netlify variable `FCM_SERVICE_ACCOUNT_JSON`.
+4. Rebuild: `npm run mobile:build`, then run from Android Studio. The app asks "Allow notifications" at first sign-in.
+
+**iPhone** (Apple Push). Needs a paid Apple Developer account — a free Apple ID (7-day sideload) cannot receive push.
+1. In Xcode → Signing & Capabilities → add **Push Notifications** (this creates `App.entitlements`).
+2. developer.apple.com → Keys → create a key with *Apple Push Notifications service* → download the `.p8`.
+3. Netlify variables: `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_PRIVATE_KEY` (the .p8 text), `APNS_PRODUCTION=true` (use `false` for Xcode-installed builds).
+
+The server sends pushes within seconds of a change (the app nudges `/api/push`) and every minute as a safety net.
+Signing out removes the phone's token, so the next person on that phone never sees the previous person's alerts.
+
+## 6. Fingerprint / face login
+
+- **Phone apps:** Security page → *Fingerprint / Face login* → Turn on. After signing out, opening the
+  app shows the fingerprint / face prompt by itself and signs the person back in. Android face unlock
+  that the phone classes as "weak" is allowed. If it fails the message names the step that failed.
+- **Computers (website):** Security page → *Face / fingerprint on this computer*. This uses a passkey: Windows Hello
+  (face camera or fingerprint), Touch ID, etc. The face / fingerprint never leaves the computer; the
+  server stores only a public key. The login page then shows *Sign in with face / fingerprint*.
+  Windows: Settings → Accounts → Sign-in options → set up Windows Hello Face or Fingerprint first.
+
 ## How the apps differ from the website
 
 - API calls go to `VITE_SITE_URL/api/...` (`src/lib/native.ts`); the API accepts the app origins

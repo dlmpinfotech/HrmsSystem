@@ -41,6 +41,8 @@ export function allowedOrigins(requestUrl: URL): Set<string> {
     const v = process.env[key];
     if (v) list.add(v.replace(/\/$/, ''));
   }
+  // `netlify dev` only: the page is served by Vite (5173) while the API is on 8888.
+  if (process.env.NETLIFY_DEV) for (const p of [5173, 5174, 8888]) list.add(`http://localhost:${p}`);
   for (const o of (process.env.ALLOWED_ORIGINS ?? '').split(',')) {
     const v = o.trim().replace(/\/$/, '');
     if (v) list.add(v);

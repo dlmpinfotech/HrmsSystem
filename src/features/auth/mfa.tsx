@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
+import { ArrowLeft, LogOut, MonitorSmartphone, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { SecuritySection } from '@/features/auth/SecuritySection';
 import { TextField } from '@/components/shared/Field';
 import { ErrorState, FullPageLoader, ListSkeleton } from '@/components/shared/states';
 import { ConfirmDialog, LanguageSwitcher, ThemeToggle } from '@/components/shared/widgets';
@@ -15,14 +16,14 @@ import { BiometricCard } from '@/features/auth/biometric';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { sb } from '@/lib/supabase';
 
-function Frame({ children }: { children: React.ReactNode }) {
+function Frame({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="container flex h-16 items-center justify-between">
         <Logo />
         <div className="flex items-center gap-1"><LanguageSwitcher compact /><ThemeToggle /></div>
       </header>
-      <main id="main" className="mx-auto w-full max-w-lg flex-1 px-4 py-8">{children}</main>
+      <main id="main" className={wide ? 'mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8' : 'mx-auto w-full max-w-lg flex-1 px-4 py-8'}>{children}</main>
     </div>
   );
 }
@@ -163,52 +164,58 @@ export function SecurityPage() {
   if (!session) return <Navigate to="/login" replace state={{ from: '/security' }} />;
   if (mfaPending) return <Navigate to="/mfa" replace state={{ from: '/security' }} />;
   return (
-    <Frame>
+    <Frame wide>
       <Seo title={t('mfa.title')} description={t('mfa.subtitle')} noindex />
       <Button variant="ghost" size="sm" asChild className="mb-3 -ml-2"><Link to={homePath}><ArrowLeft />{t('mfa.back')}</Link></Button>
-      <h1 className="text-2xl font-extrabold">{t('mfa.title')}</h1>
-      <p className="mb-5 text-sm text-muted-foreground">{t('mfa.subtitle')}</p>
-      <div className="space-y-4">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
-            <CardTitle>{t('mfa.twoStep')}</CardTitle>
-            {factors.data && <Badge tone={on ? 'success' : 'neutral'}>{on ? t('mfa.on') : t('mfa.off')}</Badge>}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {factors.isPending ? <ListSkeleton rows={2} /> : factors.isError ? <ErrorState error={factors.error} onRetry={() => void factors.refetch()} /> : on ? (
-              <>
-                <p className="text-sm text-muted-foreground">{t('mfa.onBody')}</p>
-                <Button variant="outline" onClick={() => setTurningOff(true)}><ShieldOff />{t('mfa.turnOff')}</Button>
-              </>
-            ) : setup ? (
-              <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) confirm.mutate(); }}>
-                <p className="text-sm">{t('mfa.scan')}</p>
-                <img src={setup.qr} alt={t('mfa.qrAlt')} className="mx-auto size-48 rounded-lg bg-white p-2" />
-                <p className="text-xs text-muted-foreground">{t('mfa.manual')}</p>
-                <code className="block break-all rounded-lg bg-muted p-2 text-center text-sm">{setup.secret}</code>
-                <CodeField value={code} onChange={setCode} />
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                  <Button type="button" variant="outline" onClick={() => { void sb().auth.mfa.unenroll({ factorId: setup.id }); setSetup(null); setCode(''); }}>{t('common.cancel')}</Button>
-                  <Button type="submit" loading={confirm.isPending} disabled={code.length !== 6}>{t('mfa.verify')}</Button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">{t('mfa.offBody')}</p>
-                <Button loading={start.isPending} onClick={() => start.mutate()}><ShieldCheck />{t('mfa.turnOn')}</Button>
-              </>
-            )}
-          </CardContent>
-        </Card>
+      <div className="mb-5 flex items-center gap-3 sm:mb-6 sm:gap-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground sm:size-12" aria-hidden><ShieldCheck className="size-6" /></span>
+        <div className="min-w-0">
+          <h1 className="text-balance text-xl font-extrabold sm:text-2xl lg:text-3xl">{t('mfa.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('mfa.subtitle')}</p>
+        </div>
+      </div>
+      {/* One column on phones, two on tablets and laptops; the sign-out block spans the full width. */}
+      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+        <SecuritySection
+          icon={ShieldCheck}
+          title={t('mfa.twoStep')}
+          status={factors.data && <Badge tone={on ? 'success' : 'neutral'}>{on ? t('mfa.on') : t('mfa.off')}</Badge>}
+          actions={!factors.isPending && !factors.isError && !setup && (on
+            ? <Button variant="outline" onClick={() => setTurningOff(true)}><ShieldOff />{t('mfa.turnOff')}</Button>
+            : <Button loading={start.isPending} onClick={() => start.mutate()}><ShieldCheck />{t('mfa.turnOn')}</Button>)}
+        >
+          {factors.isPending ? <ListSkeleton rows={2} /> : factors.isError ? <ErrorState error={factors.error} onRetry={() => void factors.refetch()} /> : on ? (
+            <p className="text-sm text-muted-foreground">{t('mfa.onBody')}</p>
+          ) : setup ? (
+            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) confirm.mutate(); }}>
+              <p className="text-sm">{t('mfa.scan')}</p>
+              <img src={setup.qr} alt={t('mfa.qrAlt')} className="mx-auto size-44 rounded-lg bg-white p-2 sm:size-48" />
+              <p className="text-xs text-muted-foreground">{t('mfa.manual')}</p>
+              <code className="block break-all rounded-lg bg-muted p-2 text-center text-sm">{setup.secret}</code>
+              <CodeField value={code} onChange={setCode} />
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" onClick={() => { void sb().auth.mfa.unenroll({ factorId: setup.id }); setSetup(null); setCode(''); }}>{t('common.cancel')}</Button>
+                <Button type="submit" loading={confirm.isPending} disabled={code.length !== 6}>{t('mfa.verify')}</Button>
+              </div>
+            </form>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('mfa.offBody')}</p>
+          )}
+        </SecuritySection>
         <BiometricCard />
-        <Card>
-          <CardHeader><CardTitle>{t('mfa.devices')}</CardTitle></CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">{t('mfa.devicesBody')}</p>
-            <Button variant="outline" className="self-start" loading={others.isPending} onClick={() => others.mutate()}>{t('mfa.signOutOthers')}</Button>
-            <Button variant="ghost" className="self-start" onClick={() => void signOut().then(() => navigate('/login'))}>{t('auth.signOut')}</Button>
-          </CardContent>
-        </Card>
+        <SecuritySection
+          className="md:col-span-2"
+          icon={MonitorSmartphone}
+          title={t('mfa.devices')}
+          actions={(
+            <>
+              <Button variant="outline" loading={others.isPending} onClick={() => others.mutate()}>{t('mfa.signOutOthers')}</Button>
+              <Button variant="ghost" onClick={() => void signOut().then(() => navigate('/login'))}><LogOut />{t('auth.signOut')}</Button>
+            </>
+          )}
+        >
+          <p className="max-w-2xl text-sm text-muted-foreground">{t('mfa.devicesBody')}</p>
+        </SecuritySection>
       </div>
       <ConfirmDialog open={turningOff} onOpenChange={setTurningOff} title={t('mfa.turnOff')} description={t('mfa.turnOffConfirm')} confirmLabel={t('mfa.turnOff')} destructive loading={turnOff.isPending} onConfirm={() => turnOff.mutate()} />
     </Frame>

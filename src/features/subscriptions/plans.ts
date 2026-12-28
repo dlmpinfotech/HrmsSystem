@@ -53,14 +53,4 @@ export function planPrice(plan: Pick<Plan, 'price_monthly' | 'price_yearly'>, ye
   return plan.price_monthly;
 }
 
-export function periodAmount(plan: Pick<Plan, 'price_monthly' | 'price_yearly'>, frequency: 'monthly' | 'quarterly' | 'yearly'): number {
-  if (frequency === 'yearly') return plan.price_yearly ?? (plan.price_monthly ?? 0) * 12;
-  if (frequency === 'quarterly') return (plan.price_monthly ?? 0) * 3;
-  return plan.price_monthly ?? 0;
-}
-
-export function addPeriod(start: Date, frequency: 'monthly' | 'quarterly' | 'yearly'): Date {
-  const d = new Date(start);
-  d.setUTCMonth(d.getUTCMonth() + (frequency === 'yearly' ? 12 : frequency === 'quarterly' ? 3 : 1));
-  return d;
-}
+export { addPeriod, periodAmount } from '@shared/billing';

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useRouteError } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'sonner';
@@ -12,6 +12,9 @@ import { RedirectIfAuthed, RequireArea, RequireCompanyAdmin, RequireHr, RequireN
 import { ThemeProvider, useTheme } from '@/features/branding/ThemeProvider';
 import { SCHEMA_MISSING_CODES } from '@/lib/api';
 import { listenForAppLinks } from '@/lib/native';
+import { PushRegistrar } from '@/lib/push';
+import { nudgePush } from '@/lib/pushToken';
+import { InboxPage } from '@/features/notifications/Inbox';
 import * as Marketing from '@/features/marketing/pages';
 
 // Authenticated areas are code-split so the public website stays light.
@@ -79,6 +82,8 @@ const SecurityPage = lazy(() => import('@/features/auth/mfa').then((m) => ({ def
 const BrandingStudioPage = lazy(() => import('@/features/branding/BrandingStudio').then((m) => ({ default: m.BrandingStudioPage })));
 
 const queryClient = new QueryClient({
+  // After any change, let the server send phone notifications now rather than at the next minute.
+  mutationCache: new MutationCache({ onSuccess: () => nudgePush() }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -108,6 +113,7 @@ const perm = (permission: Parameters<typeof RequirePermission>[0]['permission'],
 function Root() {
   return (
     <AuthProvider>
+      <PushRegistrar />
       <S><Outlet /></S>
     </AuthProvider>
   );
@@ -161,6 +167,7 @@ const router = createBrowserRouter([
           { path: 'support/:id', element: perm('support.view', <TicketDetailPage basePath="/admin/support" />) },
           { path: 'whatsapp', element: perm('whatsapp.view', <WhatsAppPage />) },
           { path: 'notifications', element: perm('notifications.view', <NotificationsPage />) },
+          { path: 'inbox', element: <InboxPage /> },
           { path: 'reports', element: perm('reports.view', <ReportsPage />) },
           { path: 'settings', element: perm('dashboard.view', <SettingsPage />) },
           { path: '*', element: <Navigate to="/admin" replace /> },
@@ -203,6 +210,7 @@ const router = createBrowserRouter([
           { path: 'helpdesk/:id', element: <HrTicketPage /> },
           { path: 'payslips', element: <MyPayslipsPage /> },
           { path: 'payslips/:id', element: <PayslipPage back="mine" /> },
+          { path: 'inbox', element: <InboxPage /> },
           { path: 'help', element: <HelpCenterPage /> },
           { path: 'videos', element: <PortalVideosPage /> },
           { path: '*', element: <Navigate to="/portal" replace /> },

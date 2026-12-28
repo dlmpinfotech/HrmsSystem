@@ -2,6 +2,7 @@ import type { Config } from '@netlify/functions';
 import { z } from 'zod';
 import { defineHandler, HttpError, assertDb } from '../lib/http';
 import { authenticate, isCompanyAdmin } from '../lib/auth';
+import { recordAutopayCharge } from '../lib/autopayCharge';
 import { createRazorpayOrder, razorpayConfigured, verifyRazorpaySignature } from '../lib/razorpay';
 import { getAdminClient } from '../lib/supabase';
 
@@ -9,7 +10,10 @@ const orderSchema = z.object({ invoice_id: z.string().uuid() });
 
 interface RazorpayEvent {
   event?: string;
-  payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number; status?: string } } };
+  payload?: {
+    payment?: { entity?: { id?: string; order_id?: string; amount?: number; status?: string } };
+    subscription?: { entity?: { id?: string; current_start?: number | null; current_end?: number | null } };
+  };
 }
 
 /**
@@ -29,6 +33,11 @@ export default defineHandler({ name: 'razorpay', methods: ['GET', 'POST'], webho
     }
     const event = JSON.parse(raw) as RazorpayEvent;
     const entity = event.payload?.payment?.entity;
+    if (event.event === 'subscription.charged') {
+      const mandate = event.payload?.subscription?.entity;
+      if (!mandate?.id || !entity?.id || !entity.amount) return { ok: true, ignored: true };
+      return recordAutopayCharge(db, { autopayId: mandate.id, paymentId: entity.id, paise: entity.amount, periodStart: mandate.current_start, periodEnd: mandate.current_end });
+    }
     if (event.event !== 'payment.captured' || !entity?.id || !entity.order_id) return { ok: true, ignored: true };
 
     const { data: payment } = await db.from('payments').select('id, amount, status').eq('razorpay_order_id', entity.order_id).maybeSingle();

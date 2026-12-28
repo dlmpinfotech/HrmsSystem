@@ -1,4 +1,29 @@
 {
+  "autopay": {
+    "turnOn": "Turn on auto-pay",
+    "hint": "Auto-pay charges the plan price with GST each period, after any trial or paid time ends. You can turn it off at any time.",
+    "on": "Auto-pay is on.",
+    "onNext": "Auto-pay is on. Next charge on {{date}}.",
+    "stop": "Turn off auto-pay",
+    "started": "Auto-pay approved.",
+    "stopped": "Auto-pay is off. No further charges will be taken.",
+    "testMode": "Test mode: no real money is taken."
+  },
+  "upi": {
+    "online": "Pay with card / UPI / netbanking",
+    "sentOnline": "Payment received by Razorpay. Your plan activates automatically once it is confirmed.",
+    "title": "Pay with Google Pay / UPI",
+    "inclGst": "including GST",
+    "pay": "Pay now",
+    "payNow": "Pay now",
+    "qrAlt": "UPI payment QR code",
+    "scan": "Scan with Google Pay or any UPI app, then enter the transaction number below.",
+    "openApp": "Open Google Pay",
+    "utr": "UPI transaction number (UTR)",
+    "utrHint": "12 digits, shown in Google Pay under the payment details.",
+    "confirm": "I have paid",
+    "sent": "Thank you. We will check the payment and activate your plan once it is confirmed."
+  },
   "common": {
     "loading": "Loading…",
     "retry": "Try again",
@@ -25,7 +50,6 @@
     "reload": "Reload page",
     "changeLanguage": "Change language",
     "changeTheme": "Change theme",
-    "themeLocked": "Your company uses a custom theme",
     "accountMenu": "Account menu",
     "whatsappUs": "WhatsApp us",
     "whatsappChat": "Chat with us on WhatsApp",
@@ -35,6 +59,12 @@
     "hidePassword": "Hide password"
   },
   "errors": {
+    "autopay_exists": "Auto-pay is already on.",
+    "upi_not_configured": "Online payment is not set up yet. Please contact us on WhatsApp.",
+    "payment_pending": "A payment is already waiting to be checked.",
+    "reference_used": "That transaction number was already submitted.",
+    "plan_change": "To change a running plan, please contact us.",
+    "plan_unavailable": "This plan cannot be bought online. Please contact us.",
     "generic": "Something went wrong. Please try again.",
     "loadFailed": "Could not load this data",
     "notConfigured": "The app is not connected to its database yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.",
@@ -151,6 +181,7 @@
     "already_has_access": "This account already has access. Please sign in again."
   },
   "validation": {
+    "utr": "Enter the 12-digit transaction number.",
     "required": "This field is required",
     "tooLong": "This is too long",
     "email": "Enter a valid email address",
@@ -2707,12 +2738,262 @@
     "turnedOn": "Fingerprint / Face login is on for this phone.",
     "turnedOff": "Fingerprint / Face login is off.",
     "phoneOnly": "Available in the HRMS Cloud phone app (Android and iPhone).",
-    "noSensor": "This phone has no fingerprint or face set up. Add one in the phone's Settings first.",
+    "noSensor": "This phone has no fingerprint or secure face unlock set up. Add a fingerprint in the phone's Settings first.",
     "promptTitle": "Confirm it's you",
     "promptReason": "Use your fingerprint or face to continue",
     "signIn": "Sign in with fingerprint / face",
     "failed": "Could not turn it on. Please try again.",
     "expired": "Fingerprint / Face login expired. Sign in with your password or Google, then turn it on again.",
-    "tryAgain": "Fingerprint / face did not match. Try again."
+    "tryAgain": "Fingerprint / face did not match. Try again.",
+    "problem": "Could not use fingerprint / face ({{detail}}). Sign in with your password instead."
+  },
+  "inbox": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "unread": "{{count}} unread",
+    "empty": "You are all caught up.",
+    "emptyHint": "Updates about leave, approvals, tickets, payslips and more will appear here.",
+    "markAll": "Mark all as read",
+    "markRead": "Mark as read",
+    "viewAll": "View all",
+    "delete": "Delete",
+    "loadMore": "Show older",
+    "justNow": "Just now",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "pushOn": "Phone alerts are on",
+    "pushDenied": "Phone alerts are blocked. Turn on notifications for this app in your phone settings.",
+    "pushError": "Could not turn on phone alerts.",
+    "deleted": "Notification removed",
+    "loadError": "Could not load notifications.",
+    "kind": {
+      "leave": {
+        "requested": {
+          "title": "New leave request",
+          "body": "{{employee}} requested {{type}} for {{range}}."
+        },
+        "logged_for_you": {
+          "title": "Leave recorded for you",
+          "body": "{{type}} for {{range}} was applied on your behalf."
+        },
+        "awaiting_hr": {
+          "title": "Leave awaiting HR approval",
+          "body": "{{employee}}’s {{type}} for {{range}} was approved by the manager."
+        },
+        "manager_approved": {
+          "title": "Manager approved your leave",
+          "body": "{{type}} for {{range}} now awaits HR approval."
+        },
+        "approved": {
+          "title": "Leave approved",
+          "body": "Your {{type}} for {{range}} was approved.{{noteSuffix}}"
+        },
+        "rejected": {
+          "title": "Leave rejected",
+          "body": "Your {{type}} for {{range}} was rejected.{{noteSuffix}}"
+        },
+        "cancelled": {
+          "title": "Leave withdrawn",
+          "body": "{{employee}} withdrew {{type}} for {{range}}."
+        },
+        "cancelled_by_hr": {
+          "title": "Leave cancelled",
+          "body": "Your {{type}} for {{range}} was cancelled by HR."
+        }
+      },
+      "compoff": {
+        "requested": {
+          "title": "Comp-off request",
+          "body": "{{employee}} requested comp-off for working on {{date}}."
+        },
+        "approved": {
+          "title": "Comp-off approved",
+          "body": "Your comp-off for {{date}} was approved.{{noteSuffix}}"
+        },
+        "rejected": {
+          "title": "Comp-off rejected",
+          "body": "Your comp-off for {{date}} was rejected.{{noteSuffix}}"
+        }
+      },
+      "encashment": {
+        "requested": {
+          "title": "Leave encashment request",
+          "body": "{{employee}} asked to encash {{days}} days ({{year}})."
+        },
+        "approved": {
+          "title": "Leave encashment approved",
+          "body": "Your request to encash {{days}} days was approved.{{noteSuffix}}"
+        },
+        "rejected": {
+          "title": "Leave encashment rejected",
+          "body": "Your request to encash {{days}} days was rejected.{{noteSuffix}}"
+        }
+      },
+      "regularization": {
+        "requested": {
+          "title": "Attendance correction request",
+          "body": "{{employee}} asked to correct attendance for {{date}}."
+        },
+        "approved": {
+          "title": "Attendance corrected",
+          "body": "Your attendance correction for {{date}} was approved.{{noteSuffix}}"
+        },
+        "rejected": {
+          "title": "Attendance correction rejected",
+          "body": "Your attendance correction for {{date}} was rejected.{{noteSuffix}}"
+        }
+      },
+      "document": {
+        "uploaded": {
+          "title": "Document uploaded",
+          "body": "{{employee}} uploaded {{title}} for review."
+        },
+        "approved": {
+          "title": "Document approved",
+          "body": "Your document “{{title}}” was approved.{{noteSuffix}}"
+        },
+        "rejected": {
+          "title": "Document rejected",
+          "body": "Your document “{{title}}” was rejected.{{noteSuffix}}"
+        }
+      },
+      "ticket": {
+        "created": {
+          "title": "New HR helpdesk ticket",
+          "body": "{{employee}} opened HR ticket #{{no}}."
+        },
+        "opened_for_you": {
+          "title": "HR ticket opened for you",
+          "body": "Ticket #{{no}} was opened on your behalf."
+        },
+        "assigned": {
+          "title": "Ticket assigned to you",
+          "body": "HR ticket #{{no}} from {{employee}} is assigned to you."
+        },
+        "resolved": {
+          "title": "Ticket resolved",
+          "body": "Your HR ticket #{{no}} was marked resolved."
+        },
+        "closed": {
+          "title": "Ticket closed",
+          "body": "Your HR ticket #{{no}} was closed."
+        },
+        "reply": {
+          "title": "HR replied to your ticket",
+          "body": "There is a new reply on ticket #{{no}}."
+        },
+        "employee_reply": {
+          "title": "New reply on an HR ticket",
+          "body": "{{employee}} replied on ticket #{{no}}."
+        }
+      },
+      "payslip": {
+        "ready": {
+          "title": "Payslip ready",
+          "body": "Your payslip for {{period}} is available. Net pay {{net}}."
+        }
+      },
+      "asset": {
+        "assigned": {
+          "title": "Asset assigned",
+          "body": "{{asset}} was assigned to you."
+        },
+        "returned": {
+          "title": "Asset return recorded",
+          "body": "The return of {{asset}} was recorded."
+        }
+      },
+      "delegation": {
+        "assigned": {
+          "title": "You are covering approvals",
+          "body": "{{manager}}’s approvals are delegated to you from {{from}} to {{to}}."
+        }
+      },
+      "support": {
+        "created": {
+          "title": "New support ticket",
+          "body": "Support ticket {{no}} was opened."
+        },
+        "assigned": {
+          "title": "Support ticket assigned to you",
+          "body": "Support ticket {{no}} is now yours."
+        },
+        "status": {
+          "title": "Support ticket updated",
+          "body": "Ticket {{no}} is now {{status}}."
+        },
+        "reply": {
+          "title": "Support replied",
+          "body": "There is a new reply on ticket {{no}}."
+        },
+        "customer_reply": {
+          "title": "Customer replied",
+          "body": "The customer replied on ticket {{no}}."
+        }
+      },
+      "payment": {
+        "submitted": {
+          "title": "Payment to verify",
+          "body": "{{company}} recorded a payment of {{amount}}."
+        },
+        "verified": {
+          "title": "Payment verified",
+          "body": "Your payment of {{amount}} was verified. Thank you."
+        },
+        "failed": {
+          "title": "Payment not verified",
+          "body": "Your payment of {{amount}} could not be verified."
+        }
+      },
+      "invoice": {
+        "issued": {
+          "title": "New invoice",
+          "body": "Invoice {{number}} for {{amount}} is ready."
+        }
+      },
+      "lead": {
+        "assigned": {
+          "title": "Lead assigned to you",
+          "body": "{{company}} ({{contact}}) is now yours to follow up."
+        },
+        "new": {
+          "title": "New lead",
+          "body": "{{company}} — {{contact}}."
+        }
+      },
+      "demo": {
+        "booked": {
+          "title": "Demo booked",
+          "body": "{{company}} booked a demo for {{at}}."
+        },
+        "cancelled": {
+          "title": "Demo cancelled",
+          "body": "{{company}} cancelled the demo planned for {{at}}."
+        },
+        "rescheduled": {
+          "title": "Demo rescheduled",
+          "body": "{{company}} moved the demo to {{at}}."
+        }
+      }
+    }
+  },
+  "passkey": {
+    "title": "Face / fingerprint on this computer",
+    "body": "Sign in on this computer with Windows Hello (face camera or fingerprint), Touch ID or your device PIN screen — no password to type. Your face and fingerprint never leave this computer.",
+    "unavailable": "This computer or browser has no Windows Hello / Touch ID set up. Turn it on in the computer’s Settings (Accounts → Sign-in options), then come back.",
+    "turnOn": "Turn on for this computer",
+    "addAnother": "Add another computer",
+    "added": "Face / fingerprint sign-in is on for this computer.",
+    "removed": "Removed.",
+    "remove": "Remove this computer",
+    "failed": "Could not set it up. Please try again.",
+    "signIn": "Sign in with face / fingerprint",
+    "signInFailed": "Face / fingerprint sign-in did not work. Use your password instead.",
+    "thisComputer": "This computer",
+    "addedOn": "Added {{date}}",
+    "lastUsed": "last used {{date}}",
+    "notFound": "No face / fingerprint sign-in was found on this device. Sign in with your password once, then turn it on in Security.",
+    "newDeviceHint": "New device? Sign in with your password once, then turn on face / fingerprint in Security. Each device is added separately.",
+    "manyDevices": "You can add as many computers as you like; each one signs in to your account only."
   }
 }

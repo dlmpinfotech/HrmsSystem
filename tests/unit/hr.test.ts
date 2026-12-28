@@ -23,6 +23,20 @@ describe('day status', () => {
     expect(dayStatus('2030-01-14', emp, undefined, [{ employee_id: 'e1', start_date: '2030-01-14', end_date: '2030-01-14', status: 'pending' }], holidays, today)).toBe('absent');
   });
 
+
+  it('does not count days before the person was added as absent when no joining date was entered', () => {
+    // Added on 14 Jan 2030 (IST), no joining date.
+    const added: EmployeeLite = { id: 'e2', weekly_offs: [0], date_of_joining: null, created_at: '2030-01-14T05:00:00Z' };
+    expect(dayStatus('2030-01-08', added, undefined, [], holidays, today)).toBe('not_joined');
+    expect(dayStatus('2030-01-13', added, undefined, [], holidays, today)).toBe('not_joined');
+    expect(dayStatus('2030-01-14', added, undefined, [], holidays, today)).toBe('absent');
+    // Attendance that HR recorded for an earlier day still shows.
+    expect(dayStatus('2030-01-08', added, rec('2030-01-08'), [], holidays, today)).toBe('present');
+    // An entered joining date always wins.
+    expect(dayStatus('2030-01-08', { ...added, date_of_joining: '2030-01-02' }, undefined, [], holidays, today)).toBe('absent');
+    expect(summarizeMonth('2030-01', added, [], [], holidays, today).absent).toBe(5); // 14–19 minus the Sunday
+  });
+
   it('summarises a month', () => {
     const s = summarizeMonth('2030-01', emp, [rec('2030-01-07'), rec('2030-01-08', 'present', 25)], [], holidays, today);
     expect(s).toMatchObject({ present: 2, late: 1, holidays: 1, workedMinutes: 960 });

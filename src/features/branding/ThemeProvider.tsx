@@ -17,8 +17,6 @@ interface ThemeContextValue {
   /** Active company branding, when inside a customer workspace. */
   branding: Branding | null;
   setBranding: (branding: Branding | null) => void;
-  /** True when the company's custom theme fixes the palette (the toggle is disabled). */
-  themeLocked: boolean;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -33,8 +31,8 @@ function systemPrefersDark(): boolean {
 }
 
 /** Writes the CSS variables for a branding config onto an element; returns the keys it set. */
-export function applyBrandingVars(el: HTMLElement, branding: Branding, resolved: 'light' | 'dark'): string[] {
-  const vars = brandingToCssVars(branding, resolved);
+export function applyBrandingVars(el: HTMLElement, branding: Branding, resolved: 'light' | 'dark', customPalette = true): string[] {
+  const vars = brandingToCssVars(branding, resolved, customPalette);
   for (const [key, value] of Object.entries(vars)) el.style.setProperty(key, value);
   return Object.keys(vars);
 }
@@ -59,14 +57,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeState(next);
   }, []);
 
-  const themeLocked = branding?.theme_mode === 'custom';
-
-  const resolved = useMemo<'light' | 'dark'>(() => {
+  // A company's custom palette is one look (light or dark). The toggle shows it when the person's choice
+  // matches, and the standard palette with the brand colours when they pick the opposite.
+  const { resolved, customPalette } = useMemo<{ resolved: 'light' | 'dark'; customPalette: boolean }>(() => {
     const userResolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
-    if (!branding) return userResolved;
-    if (branding.theme_mode === 'custom') return resolveMode(branding, systemDark);
-    // The company sets the default; an explicit personal choice wins for light/dark.
-    return userChose ? userResolved : resolveMode(branding, systemDark);
+    if (!branding) return { resolved: userResolved, customPalette: true };
+    const companyMode = resolveMode(branding, systemDark);
+    // The company sets the default; an explicit personal choice wins.
+    const mode = userChose ? userResolved : companyMode;
+    return { resolved: mode, customPalette: mode === companyMode };
   }, [theme, systemDark, branding, userChose]);
 
   useEffect(() => {
@@ -75,7 +74,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.colorScheme = resolved;
 
     for (const key of appliedKeys.current) root.style.removeProperty(key);
-    appliedKeys.current = branding ? applyBrandingVars(root, branding, resolved) : [];
+    appliedKeys.current = branding ? applyBrandingVars(root, branding, resolved, customPalette) : [];
 
     if (branding?.appearance.compact) root.dataset.density = 'compact';
     else delete root.dataset.density;
@@ -88,11 +87,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       favicon.href = custom ?? DEFAULT_FAVICON;
       favicon.type = custom ? '' : 'image/svg+xml';
     }
-  }, [resolved, branding]);
+  }, [resolved, branding, customPalette]);
 
   const value = useMemo(
-    () => ({ theme, setTheme, resolved, branding, setBranding, themeLocked }),
-    [theme, setTheme, resolved, branding, themeLocked],
+    () => ({ theme, setTheme, resolved, branding, setBranding }),
+    [theme, setTheme, resolved, branding],
   );
 
   // 'user' honours the OS reduced-motion setting; a company can force it further.

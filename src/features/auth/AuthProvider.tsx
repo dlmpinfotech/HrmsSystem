@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { RoleKey } from '@shared/constants';
 import { can as canDo, isStaff as isStaffRole, type Permission } from '@shared/permissions';
 import { biometricEnabledFor, syncBiometricToken } from '@/lib/biometric';
+import { forgetPushToken } from '@/lib/pushToken';
 import { AUTH_STORAGE_KEY, supabase } from '@/lib/supabase';
 import { storage } from '@/lib/utils';
 import type { Company, CompanyMembership, Profile } from '@/types/db';
@@ -193,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const signOut = useCallback(async () => {
+    await forgetPushToken(); // this phone must stop getting the previous person's notifications
     // With fingerprint / Face login on, sign out of this phone only: dropping the stored session first
     // skips the server-side revoke, so the token kept in the phone's secure storage stays valid.
     if (biometricEnabledFor(userId)) storage.remove(AUTH_STORAGE_KEY);

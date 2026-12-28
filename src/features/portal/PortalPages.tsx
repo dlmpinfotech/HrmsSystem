@@ -22,6 +22,7 @@ import { useMyEmployee } from '@/features/hr/api';
 import { OnboardingChecklist } from '@/features/customers/shared';
 import { BillingPanel, SubscriptionPanel, useCompanySubscription } from '@/features/subscriptions/billing';
 import { planFeatureText } from '@/features/subscriptions/plans';
+import { UpiCheckout } from '@/features/subscriptions/UpiCheckout';
 import { useTheme } from '@/features/branding/ThemeProvider';
 import { usePublicConfig } from '@/hooks/usePublicConfig';
 import { daysUntil, formatDate } from '@/lib/format';
@@ -30,7 +31,7 @@ import type { HelpArticle } from '@/types/db';
 
 function PortalBanner() {
   const { t, i18n } = useTranslation();
-  const { activeCompany } = useAuth();
+  const { activeCompany, isCompanyAdmin } = useAuth();
   const sub = useCompanySubscription(activeCompany!.id);
   const current = sub.data?.current;
   if (activeCompany?.status === 'suspended') {
@@ -38,6 +39,7 @@ function PortalBanner() {
       <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-destructive/30 bg-destructive/10 px-5 py-2.5 text-sm">
         <ShieldAlert className="size-4 text-destructive" aria-hidden />
         <span className="flex-1">{t('portal.suspended')}</span>
+        {isCompanyAdmin && <Button size="sm" asChild><Link to="/portal/subscription">{t('upi.payNow')}</Link></Button>}
         <WhatsAppButton intent="customer_support" vars={{ company: activeCompany.name }} size="sm" />
       </div>
     );
@@ -219,7 +221,7 @@ export function PortalCompanyPage() {
 
 export function PortalSubscriptionPage() {
   const { t, i18n } = useTranslation();
-  const { activeCompany } = useAuth();
+  const { activeCompany, isCompanyAdmin } = useAuth();
   const sub = useCompanySubscription(activeCompany!.id);
   const plan = sub.data?.current?.plans;
   return (
@@ -227,6 +229,7 @@ export function PortalSubscriptionPage() {
       <PageHeader title={t('portal.nav.subscription')} description={t('portal.subscriptionSubtitle')} />
       <div className="grid gap-5 xl:grid-cols-2">
         <SubscriptionPanel companyId={activeCompany!.id} manage={false} />
+        {isCompanyAdmin && <UpiCheckout companyId={activeCompany!.id} />}
         <Card>
           <CardHeader><CardTitle>{t('portal.planIncludes')}</CardTitle></CardHeader>
           <CardContent>

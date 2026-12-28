@@ -156,7 +156,7 @@ export function LanguageSwitcher({ compact = false, className }: { compact?: boo
 // ── Theme toggle ──────────────────────────────────────────────────────
 export function ThemeToggle({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const { theme, setTheme, resolved, themeLocked } = useTheme();
+  const { theme, setTheme, resolved } = useTheme();
   const options: { value: ThemeChoice; icon: LucideIcon }[] = [
     { value: 'light', icon: Sun },
     { value: 'dark', icon: Moon },
@@ -166,7 +166,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={t('common.changeTheme')} className={className} disabled={themeLocked} title={themeLocked ? t('common.themeLocked') : undefined}>
+        <Button variant="ghost" size="icon-sm" aria-label={t('common.changeTheme')} className={className}>
           <Current />
         </Button>
       </DropdownMenuTrigger>

@@ -104,8 +104,9 @@ export function AttendanceCalendar({ days, selected, today, onSelect, formatDay 
   const offset = days.length ? istWeekday(days[0].date) : 0;
   return (
     <div>
-      <div className="grid grid-cols-7 gap-1 pb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:gap-2" aria-hidden>
-        {weekdays.map((w) => <span key={w} className="truncate">{w}</span>)}
+      <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:gap-2 sm:text-left" aria-hidden>
+        {/* Same inset as the date inside each cell (p-2 + 1px border) so names and dates share one left edge. */}
+        {weekdays.map((w) => <span key={w} className="truncate sm:px-[calc(0.5rem+1px)]">{w}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {Array.from({ length: offset }, (_, i) => <span key={`blank-${i}`} aria-hidden />)}

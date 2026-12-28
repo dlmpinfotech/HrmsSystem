@@ -170,10 +170,12 @@ const FONT_STACKS: Record<Appearance['font'], string> = {
  * CSS custom properties for a branding config. Applied to <html> for the live app
  * and to the preview container in the Branding Studio (so the preview is the real thing).
  * In light/dark/system mode only brand colours are overridden; "custom" also drives
- * background, surface and text.
+ * background, surface and text — unless `customPalette` is false: a person who switches the light/dark
+ * toggle to the opposite of the company's palette gets the standard palette with the brand colours on top.
  */
-export function brandingToCssVars(branding: Branding, resolved: 'light' | 'dark'): Record<string, string> {
+export function brandingToCssVars(branding: Branding, resolved: 'light' | 'dark', customPalette = true): Record<string, string> {
   const { colors, appearance, theme_mode } = branding;
+  const custom = theme_mode === 'custom' && customPalette;
   const vars: Record<string, string> = {
     '--primary': hexToHsl(colors.primary),
     '--primary-foreground': hexToHsl(readableOn(colors.primary)),
@@ -188,7 +190,7 @@ export function brandingToCssVars(branding: Branding, resolved: 'light' | 'dark'
     '--font-display': appearance.font === 'inter' ? `'Plus Jakarta Sans', ${FONT_STACKS.inter}` : FONT_STACKS[appearance.font],
   };
 
-  if (theme_mode === 'custom') {
+  if (custom) {
     const { background, surface, text } = colors;
     Object.assign(vars, {
       '--background': hexToHsl(background),
@@ -214,7 +216,7 @@ export function brandingToCssVars(branding: Branding, resolved: 'light' | 'dark'
   } else if (appearance.sidebarStyle === 'brand') {
     vars['--sidebar'] = hexToHsl(colors.primary);
     vars['--sidebar-foreground'] = hexToHsl(readableOn(colors.primary));
-  } else if (theme_mode === 'custom') {
+  } else if (custom) {
     vars['--sidebar'] = hexToHsl(colors.surface);
     vars['--sidebar-foreground'] = hexToHsl(colors.text);
   } else {

@@ -13,6 +13,8 @@ export interface EmployeeLite {
   date_of_joining: string | null;
   exit_date?: string | null;
   shift_end?: string;
+  /** When the record was added. Stands in for the joining date if none was entered. */
+  created_at?: string | null;
 }
 
 export interface AttendanceLite {
@@ -73,6 +75,8 @@ export function dayStatus(
     if (record.status === 'present') return record.late_minutes > 0 ? 'late' : 'present';
     if (['half_day', 'absent', 'on_leave', 'holiday', 'weekly_off'].includes(record.status)) return record.status as DayStatus;
   }
+  // No joining date entered: the person cannot have been absent before they were added to the system.
+  if (!employee.date_of_joining && employee.created_at && date < istDateString(new Date(employee.created_at))) return 'not_joined';
   if (approvedLeave.some((l) => l.employee_id === employee.id && l.status === 'approved' && l.start_date <= date && l.end_date >= date)) return 'on_leave';
   if (holidays.has(date)) return 'holiday';
   if (employee.weekly_offs.includes(istWeekday(date))) return 'weekly_off';

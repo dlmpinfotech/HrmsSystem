@@ -58,6 +58,15 @@ describe('branding model', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
   });
 
+  it('lets a person switch away from a custom palette: brand colours stay, surfaces fall back to the standard palette', () => {
+    const branding = { ...DEFAULT_BRANDING, theme_mode: 'custom' as const };
+    const standard = brandingToCssVars(branding, 'dark', false);
+    expect(standard['--background']).toBeUndefined();
+    expect(standard['--card']).toBeUndefined();
+    expect(standard['--primary']).toBe(hexToHsl(DEFAULT_BRANDING.colors.primary));
+    expect(brandingToCssVars(branding, 'light', true)['--background']).toBe(hexToHsl(DEFAULT_BRANDING.colors.background));
+  });
+
   it('only overrides surface colours in custom mode', () => {
     const light = brandingToCssVars(DEFAULT_BRANDING, 'light');
     expect(light['--primary']).toBeDefined();

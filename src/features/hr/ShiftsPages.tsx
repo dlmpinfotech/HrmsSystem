@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, CalendarRange, ChevronLeft, ChevronRight, Plus, Repeat, Save, Trash2, UserPlus, Users } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, Plus, Repeat, Save, Search, Trash2, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,6 +51,18 @@ export function ShiftBadge({ shift }: { shift: { code: string; name: string; col
 const timeRange = (s: Pick<Shift, 'start_time' | 'end_time'>) => `${hhmm(s.start_time)}–${hhmm(s.end_time)}`;
 
 // ── Roster (week grid) ────────────────────────────────────────────────
+/** Tile colours follow the shift's chosen colour, using the theme variables. */
+const TILE: Record<string, string> = {
+  primary: 'border-primary/20 bg-primary/10 text-primary',
+  info: 'border-brand-2/30 bg-brand-2/10 text-foreground',
+  success: 'border-success/25 bg-success/10 text-success',
+  warning: 'border-warning/25 bg-warning/10 text-warning',
+  danger: 'border-destructive/25 bg-destructive/10 text-destructive',
+  neutral: 'border-border bg-muted/70 text-foreground',
+};
+
+const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+
 function Roster() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -88,60 +100,80 @@ function Roster() {
   if (employees.isError) return <ErrorState error={employees.error} />;
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" aria-label={t('shifts.prevWeek')} onClick={() => setMonday(addDays(monday, -7))}><ChevronLeft /></Button>
-          <Button variant="outline" size="sm" onClick={() => setMonday(mondayOf(today))}>{t('shifts.thisWeek')}</Button>
-          <Button variant="outline" size="icon" aria-label={t('shifts.nextWeek')} onClick={() => setMonday(addDays(monday, 7))}><ChevronRight /></Button>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="inline-flex items-center gap-1 self-start rounded-xl border bg-card p-1 shadow-sm">
+          <Button variant="ghost" size="icon-sm" aria-label={t('shifts.prevWeek')} onClick={() => setMonday(addDays(monday, -7))}><ChevronLeft /></Button>
+          <Button variant={monday === mondayOf(today) ? 'secondary' : 'ghost'} size="sm" onClick={() => setMonday(mondayOf(today))}>{t('shifts.thisWeek')}</Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('shifts.nextWeek')} onClick={() => setMonday(addDays(monday, 7))}><ChevronRight /></Button>
         </div>
-        <p className="text-sm font-medium">{day(days[0], lang)} – {day(days[6], lang)}</p>
-        <Input type="search" aria-label={t('common.search')} placeholder={t('hr.searchEmployees')} value={q} onChange={(e) => setQ(e.target.value)} className="sm:ml-auto sm:w-56" />
+        <p className="font-display text-base font-semibold tabular">{day(days[0], lang)} – {day(days[6], lang)}</p>
+        <div className="relative sm:ml-auto sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label={t('common.search')} placeholder={t('hr.searchEmployees')} value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+        </div>
       </div>
       {employees.isPending || shiftData.isPending ? <ListSkeleton rows={5} /> : people.length === 0 ? (
         <EmptyState icon={Users} title={t('hr.noEmployees')} />
       ) : (
         <Card className="overflow-hidden">
           <div className="scroll-thin overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="w-full min-w-[920px] table-fixed border-collapse text-sm">
               <caption className="sr-only">{t('shifts.roster')}</caption>
-              <thead className="bg-muted/60 text-left text-xs uppercase text-muted-foreground">
+              <thead className="border-b text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="sticky left-0 z-10 bg-muted px-3 py-2">{t('hr.employee')}</th>
+                  <th scope="col" className="sticky left-0 z-10 w-52 bg-card px-4 py-3 text-left font-semibold">{t('hr.employee')}</th>
                   {days.map((d) => (
-                    <th key={d} scope="col" className={cn('px-2 py-2 text-center', d === today && 'text-primary')}>
-                      {t(`weekday.${istWeekday(d)}`)}<br /><span className="font-normal normal-case">{d.slice(8)}</span>
+                    <th key={d} scope="col" aria-current={d === today ? 'date' : undefined} className={cn('px-1.5 py-2.5 text-center font-medium', d === today && 'bg-primary/5 text-primary')}>
+                      <span className="block truncate">{t(`weekday.${istWeekday(d)}`)}</span>
+                      <span className={cn('mx-auto mt-1 flex size-7 items-center justify-center rounded-full text-sm font-semibold tabular', d === today ? 'bg-primary text-primary-foreground' : 'text-foreground')}>{Number(d.slice(8))}</span>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y">
                 {people.map((e) => (
-                  <tr key={e.id} className="border-t">
-                    <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 text-left font-normal">
-                      <p className="font-semibold">{e.full_name}</p>
-                      <p className="text-xs text-muted-foreground">{e.employee_code}</p>
+                  <tr key={e.id}>
+                    <th scope="row" className="sticky left-0 z-10 bg-card px-4 py-3 text-left font-normal">
+                      <span className="flex items-center gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary" aria-hidden>{initials(e.full_name)}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold" title={e.full_name}>{e.full_name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{e.employee_code}</span>
+                        </span>
+                      </span>
                     </th>
                     {days.map((d) => {
                       const r = resolveShift(d, e, shiftData.data);
                       const weeklyOff = e.weekly_offs.includes(istWeekday(d));
                       const off = r.isOff || weeklyOff;
-                      const value = r.source === 'override' ? (r.isOff ? 'off' : r.shift?.id ?? 'scheduled') : 'scheduled';
+                      const changed = r.source === 'override';
+                      const value = changed ? (r.isOff ? 'off' : r.shift?.id ?? 'scheduled') : 'scheduled';
                       return (
-                        <td key={d} className={cn('px-1.5 py-1.5 align-top', d === today && 'bg-primary/5')}>
-                          <div className="flex flex-col items-center gap-1">
-                            {off ? <Badge tone="outline">{t('shifts.off')}</Badge> : r.shift ? <ShiftBadge shift={r.shift} /> : <Badge tone="neutral">{t('shifts.default')}</Badge>}
-                            <span className="text-[11px] tabular text-muted-foreground">{off ? '—' : `${r.start}–${r.end}`}</span>
-                            <Select
-                              aria-label={t('shifts.changeDay', { name: e.full_name, date: day(d, lang) })}
-                              value={value}
-                              disabled={setDay.isPending}
-                              onChange={(ev) => setDay.mutate({ employeeId: e.id, date: d, value: ev.target.value })}
-                              className={cn('h-8 w-full min-w-[88px] px-1 text-xs', r.source === 'override' && 'border-primary')}
-                            >
-                              <option value="scheduled">{t('shifts.asPlanned')}</option>
-                              {activeShifts.map((s) => <option key={s.id} value={s.id}>{s.code} · {timeRange(s)}</option>)}
-                              <option value="off">{t('shifts.dayOff')}</option>
-                            </Select>
+                        <td key={d} className={cn('p-1.5', d === today && 'bg-primary/5')}>
+                          <div
+                            className={cn(
+                              'group relative flex h-16 flex-col items-center justify-center rounded-xl border px-1 text-center transition focus-within:ring-2 focus-within:ring-ring hover:shadow-md',
+                              off ? 'border-dashed border-border bg-transparent text-muted-foreground' : TILE[r.shift?.color ?? 'neutral'] ?? TILE.primary,
+                              changed && 'border-2 border-solid border-primary',
+                            )}
+                          >
+                            <span className="max-w-full truncate text-xs font-bold" title={off ? undefined : r.shift?.name}>{off ? t('shifts.off') : r.shift?.code ?? t('shifts.default')}</span>
+                            {!off && <span className="text-[11px] tabular opacity-80">{r.start}–{r.end}</span>}
+                            {changed && <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-primary ring-2 ring-card" aria-hidden />}
+                            <ChevronDown className="pointer-events-none absolute bottom-0.5 size-3 opacity-0 transition-opacity group-focus-within:opacity-70 group-hover:opacity-70" aria-hidden />
+                            {/* The whole tile is the drop-down: the real control sits invisibly on top. */}
+                            <div className="absolute inset-0 [&>div]:h-full [&>div>button]:h-full [&>div>button]:cursor-pointer [&>div>button]:opacity-0 [&>div>svg]:hidden">
+                              <Select
+                                aria-label={t('shifts.changeDay', { name: e.full_name, date: day(d, lang) })}
+                                value={value}
+                                disabled={setDay.isPending}
+                                onChange={(ev) => setDay.mutate({ employeeId: e.id, date: d, value: ev.target.value })}
+                              >
+                                <option value="scheduled">{t('shifts.asPlanned')}</option>
+                                {activeShifts.map((s) => <option key={s.id} value={s.id}>{s.code} · {timeRange(s)}</option>)}
+                                <option value="off">{t('shifts.dayOff')}</option>
+                              </Select>
+                            </div>
                           </div>
                         </td>
                       );

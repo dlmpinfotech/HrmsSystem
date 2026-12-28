@@ -15,6 +15,8 @@ const config: CapacitorConfig = {
     scheme: 'HRMS Cloud',
   },
   plugins: {
+    // Show phone notifications even while the app is open.
+    PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
     // Only Google is bundled; enable others (e.g. apple) here when they are added.
     SocialLogin: {
       providers: { google: true, facebook: false, apple: false, twitter: false },
